@@ -1,0 +1,8 @@
+node_modules
+dist
+coverage
+package-lock.json
+requirements.md
+apps/web/src/**/*.js
+apps/web/**/*.d.ts
+*.tsbuildinfo
