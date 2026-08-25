@@ -1,9 +1,16 @@
 import { Router } from 'express';
 
 import { isMongoConnected } from '@/config/database';
+import { authRouter } from '@/modules/auth/auth.routes';
+import { clinicRouter } from '@/modules/clinics/clinic.routes';
+import { userRouter } from '@/modules/users/user.routes';
 import { sendError, sendSuccess } from '@/shared/utils/api-response';
 
 export const apiRouter = Router();
+
+apiRouter.use('/auth', authRouter);
+apiRouter.use('/clinics', clinicRouter);
+apiRouter.use('/users', userRouter);
 
 apiRouter.get('/health', (_req, res) => {
   sendSuccess(res, 200, 'Service is healthy', { status: 'UP' });

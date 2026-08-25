@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect } from 'react';
 
+import { useAuthStore } from '@/features/auth/application/auth.store';
+import { ToastViewport } from '@/shared/components/ToastViewport';
 import { useNetworkStatusStore } from '@/stores/network-status.store';
 
 type AppProvidersProps = {
@@ -8,6 +10,11 @@ type AppProvidersProps = {
 
 export const AppProviders = ({ children }: AppProvidersProps) => {
   const setOnlineStatus = useNetworkStatusStore((state) => state.setOnlineStatus);
+  const initializeAuth = useAuthStore((state) => state.initialize);
+
+  useEffect(() => {
+    void initializeAuth();
+  }, [initializeAuth]);
 
   useEffect(() => {
     const syncOnlineStatus = () => {
@@ -24,5 +31,10 @@ export const AppProviders = ({ children }: AppProvidersProps) => {
     };
   }, [setOnlineStatus]);
 
-  return children;
+  return (
+    <>
+      {children}
+      <ToastViewport />
+    </>
+  );
 };

@@ -3,6 +3,7 @@ import type { Server } from 'node:http';
 import { connectDatabase, disconnectDatabase } from '@/config/database';
 import { env } from '@/config/env';
 import { logger } from '@/config/logger';
+import { ensureSystemAdmin } from '@/modules/users/system-admin.bootstrap';
 
 import { createApp } from './app';
 
@@ -42,6 +43,7 @@ const shutdown = async (signal: string) => {
 
 const bootstrap = async () => {
   await connectDatabase();
+  await ensureSystemAdmin();
 
   const app = createApp();
   server = app.listen(env.port, () => {

@@ -19,6 +19,7 @@ export const createApp = () => {
   app.use(
     cors({
       origin: env.corsOrigin,
+      credentials: true,
     }),
   );
   app.use(compression());
@@ -28,6 +29,10 @@ export const createApp = () => {
   app.use(
     pinoHttp({
       logger,
+      redact: {
+        paths: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+        remove: true,
+      },
       genReqId: (req) => req.requestId,
       customProps: (req) => ({
         requestId: req.requestId,

@@ -9,6 +9,9 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+      '@proctology-opd/shared': fileURLToPath(
+        new URL('../../packages/shared/src', import.meta.url),
+      ),
     },
   },
 });

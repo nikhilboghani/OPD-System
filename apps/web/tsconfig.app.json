@@ -6,7 +6,8 @@
     "module": "ESNext",
     "noEmit": true,
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["src/*"],
+      "@proctology-opd/shared": ["../../packages/shared/src"]
     },
     "types": ["vite/client"]
   },

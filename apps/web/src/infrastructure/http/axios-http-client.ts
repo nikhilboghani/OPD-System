@@ -7,6 +7,7 @@ const toAxiosConfig = (config?: RequestConfig): AxiosRequestConfig | undefined =
 
 export const axiosInstance = axios.create({
   baseURL: appConfig.apiBaseUrl,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
