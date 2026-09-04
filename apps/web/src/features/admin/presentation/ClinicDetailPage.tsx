@@ -34,7 +34,7 @@ export const ClinicDetailPage = () => {
 
   return (
     <section>
-        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="bg-white p-4">
           <h1 className="text-2xl font-semibold">{clinic?.name ?? 'Clinic'}</h1>
           <p className="mt-2 text-sm text-slate-600">
             {clinic?.phone} - {clinic?.isActive ? 'Active' : 'Inactive'}
@@ -44,7 +44,7 @@ export const ClinicDetailPage = () => {
         <h2 className="mt-6 text-lg font-semibold">Branches</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {branches.map((branch) => (
-            <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm" key={branch.id}>
+            <div className="bg-white p-4" key={branch.id}>
               <p className="font-medium">{branch.name}</p>
               <p className="mt-1 text-sm text-slate-600">{branch.address}</p>
               <p className="mt-1 text-sm text-slate-500">{branch.phone}</p>
@@ -53,9 +53,9 @@ export const ClinicDetailPage = () => {
         </div>
 
         <h2 className="mt-6 text-lg font-semibold">Clinic Users</h2>
-        <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="bg-slate-100 text-xs font-semibold uppercase text-slate-600">
+        <div className="mt-3 overflow-x-auto border-y border-slate-200">
+          <table className="w-full min-w-[640px] text-left text-[13px]">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
               <tr>
                 <th className="p-3">Name</th>
                 <th className="p-3">Username</th>
@@ -65,7 +65,7 @@ export const ClinicDetailPage = () => {
             </thead>
             <tbody>
               {users.map((user) => (
-                <tr className="border-t border-slate-200" key={user.id}>
+                <tr className="border-t border-slate-100 hover:bg-slate-50/70" key={user.id}>
                   <td className="p-3">
                     {user.firstName} {user.lastName}
                   </td>

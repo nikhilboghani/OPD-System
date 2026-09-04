@@ -14,7 +14,7 @@ import { getZodFieldErrors, type FieldErrors, userFormSchema } from '@/shared/ut
 import { clinicUserApi, type CreateUserInput } from '../infrastructure/admin.api';
 
 const initialForm: CreateUserInput = { firstName: '', lastName: '', mobile: '', email: '', role: 'DOCTOR' };
-const pageSize = 5;
+const pageSize = 10;
 const fieldLabels: Record<keyof Omit<CreateUserInput, 'role'>, string> = {
   firstName: 'First Name',
   lastName: 'Last Name',
@@ -149,52 +149,51 @@ export const UsersPage = () => {
 
   return (
     <section>
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-semibold">Users</h1>
-          <p className="mt-2 text-sm text-slate-500">Manage staff accounts for your clinic</p>
+          <p className="text-sm text-slate-500">Manage staff accounts for your clinic</p>
         </div>
-        <button className="inline-flex items-center gap-2 rounded-md bg-teal-700 px-4 py-3 text-sm font-semibold text-white shadow-sm" onClick={openAdd} type="button">
+        <button className="inline-flex items-center gap-2 rounded-md bg-teal-700 px-3 py-2 text-sm font-semibold text-white" onClick={openAdd} type="button">
           <AddIcon /> Add User
         </button>
       </div>
 
-      <div className="mt-6 rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+      <div className="mt-4 bg-white p-3 sm:p-4">
         <form className="grid gap-3 md:grid-cols-[1fr_auto]" onSubmit={handleSearch}>
-          <input aria-label="Search users" className="min-w-0 flex-1 rounded-md border border-slate-300 px-4 py-3 text-sm" placeholder="Search users by name or username..." value={search} onChange={(event) => setSearch(event.target.value)} />
-          <button className="rounded-md border border-slate-300 px-4 py-3 text-sm font-semibold" type="submit">Search</button>
+          <input aria-label="Search users" className="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm" placeholder="Search users by name or username..." value={search} onChange={(event) => setSearch(event.target.value)} />
+          <button className="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold" type="submit">Search</button>
         </form>
-        <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200">
-          <table className="w-full min-w-[680px] text-left text-sm">
-            <thead className="bg-teal-50 text-xs font-semibold uppercase text-slate-600">
+        <div className="mt-3 overflow-x-auto border-y border-slate-200">
+          <table className="w-full min-w-[680px] text-left text-[13px]">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
               <tr>
-                <th className="w-20 p-4">Sr No</th>
-                <th className="p-4">User</th>
-                <th className="p-4">Role</th>
-                <th className="p-4">Status</th>
-                <th className="p-4">Actions</th>
+                <th className="w-16 px-3 py-3">Sr No</th>
+                <th className="px-3 py-2.5">User</th>
+                <th className="px-3 py-2.5">Role</th>
+                <th className="px-3 py-2.5">Status</th>
+                <th className="px-3 py-2.5">Actions</th>
               </tr>
             </thead>
             <tbody>
               {paginatedUsers.map((user, index) => (
-                <tr className="border-t border-slate-200" key={user.id}>
-                  <td className="p-4 font-medium text-slate-500">
+                <tr className="border-t border-slate-100 hover:bg-slate-50/70" key={user.id}>
+                  <td className="px-3 py-2.5 font-medium text-slate-500">
                     {(currentPage - 1) * pageSize + index + 1}
                   </td>
-                  <td className="p-4">
+                  <td className="px-3 py-2.5">
                     <div>
                       <p className="font-semibold">{user.firstName} {user.lastName}</p>
                       <p className="text-xs text-slate-500">{user.username}</p>
                     </div>
                   </td>
-                  <td className="p-4">{user.role}</td>
-                  <td className="p-4">
+                  <td className="px-3 py-2.5">{user.role}</td>
+                  <td className="px-3 py-2.5">
                     <span className={`rounded-md px-3 py-1 text-xs font-semibold ${user.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
                       {user.isActive ? 'Active' : 'Inactive'}
                     </span>
                   </td>
-                  <td className="p-4">
-                    <div className="flex gap-2">
+                  <td className="px-3 py-2.5">
+                    <div className="flex items-center gap-1.5">
                       <IconButton label="View user" onClick={() => { setSelectedUser(user); setModal('VIEW'); }}><ViewIcon /></IconButton>
                       <IconButton label="Edit user" onClick={() => openEdit(user)} tone="primary"><EditIcon /></IconButton>
                       <IconButton label="Delete user" onClick={() => { setSelectedUser(user); setModal('DELETE'); }} tone="danger"><DeleteIcon /></IconButton>

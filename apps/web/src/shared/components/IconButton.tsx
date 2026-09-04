@@ -8,11 +8,15 @@ import {
   FaEdit,
   FaEye,
   FaHospital,
+  FaCalendarAlt,
+  FaCog,
+  FaNotesMedical,
   FaLock,
   FaBars,
   FaPlus,
   FaTimes,
   FaTrash,
+  FaUserInjured,
   FaUserMd,
   FaUsers,
   FaUserTie,
@@ -26,15 +30,15 @@ type IconButtonProps = {
 };
 
 const toneClasses = {
-  neutral: 'border-slate-200 text-slate-600 hover:bg-slate-50',
-  danger: 'border-rose-200 text-rose-700 hover:bg-rose-50',
-  primary: 'border-teal-200 text-teal-700 hover:bg-teal-50',
+  neutral: 'text-slate-600 hover:bg-slate-100',
+  danger: 'text-rose-700 hover:bg-rose-50',
+  primary: 'text-teal-700 hover:bg-teal-50',
 };
 
 export const IconButton = ({ children, label, onClick, tone = 'neutral' }: IconButtonProps) => (
   <button
     aria-label={label}
-    className={`grid h-9 w-9 place-items-center rounded-md border ${toneClasses[tone]}`}
+    className={`grid h-8 w-8 place-items-center rounded-md text-sm ${toneClasses[tone]}`}
     onClick={onClick}
     title={label}
     type="button"
@@ -58,6 +62,10 @@ export const MenuIcon = makeIcon(FaBars, 'h-5 w-5');
 export const DashboardIcon = makeIcon(FaChartPie, 'h-5 w-5');
 export const ClinicIcon = makeIcon(FaHospital, 'h-5 w-5');
 export const UsersIcon = makeIcon(FaUsers, 'h-5 w-5');
+export const PatientIcon = makeIcon(FaUserInjured, 'h-5 w-5');
+export const AppointmentIcon = makeIcon(FaCalendarAlt, 'h-5 w-5');
+export const ClinicalIcon = makeIcon(FaNotesMedical, 'h-5 w-5');
+export const SettingsIcon = makeIcon(FaCog, 'h-5 w-5');
 export const LockIcon = makeIcon(FaLock, 'h-5 w-5');
 export const BranchIcon = makeIcon(FaCodeBranch, 'h-5 w-5');
 export const ActiveIcon = makeIcon(FaCheckCircle, 'h-5 w-5');

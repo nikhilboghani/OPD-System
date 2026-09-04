@@ -62,7 +62,7 @@ export const ChangePasswordPage = () => {
   };
 
   return (
-    <form className="max-w-lg rounded-lg border border-slate-200 bg-white p-5 shadow-sm" noValidate onSubmit={handleSubmit}>
+    <form className="max-w-lg bg-white p-5" noValidate onSubmit={handleSubmit}>
       <h1 className="text-xl font-semibold">Change Password</h1>
       {(['currentPassword', 'newPassword', 'confirmNewPassword'] as const).map((field) => (
         <label className="mt-4 block text-sm font-medium text-slate-700" key={field}>

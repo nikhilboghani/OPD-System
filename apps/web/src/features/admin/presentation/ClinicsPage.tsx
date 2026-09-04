@@ -26,7 +26,7 @@ const emptyClinicForm: CreateClinicInput = {
   address: '',
   branches: [emptyBranch],
 };
-const pageSize = 5;
+const pageSize = 10;
 const clinicFieldLabels: Record<keyof Omit<CreateClinicInput, 'branches'>, string> = {
   name: 'Clinic Name',
   phone: 'Phone',
@@ -320,64 +320,63 @@ export const ClinicsPage = () => {
 
   return (
     <section>
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-semibold">Clinics</h1>
-          <p className="mt-2 text-sm text-slate-500">Manage clinics, branches and clinic administrators</p>
+          <p className="text-sm text-slate-500">Manage clinics, branches and clinic administrators</p>
         </div>
-        <button className="inline-flex items-center gap-2 rounded-md bg-teal-700 px-4 py-3 text-sm font-semibold text-white shadow-sm" onClick={openAdd} type="button">
+        <button className="inline-flex items-center gap-2 rounded-md bg-teal-700 px-3 py-2 text-sm font-semibold text-white" onClick={openAdd} type="button">
           <AddIcon /> Add Clinic
         </button>
       </div>
 
-      <div className="mt-6 rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+      <div className="mt-4 bg-white p-3 sm:p-4">
         <div className="grid gap-3 md:grid-cols-[1fr_auto]">
-          <input aria-label="Search clinics" className="min-w-0 flex-1 rounded-md border border-slate-300 px-4 py-3 text-sm" placeholder="Search clinics by name, city, phone or email..." value={search} onChange={(event) => setSearch(event.target.value)} />
-          <select aria-label="Filter clinics by status" className="rounded-md border border-slate-300 px-4 py-3 text-sm" value={status} onChange={(event) => setStatus(event.target.value as typeof status)}>
+          <input aria-label="Search clinics" className="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm" placeholder="Search clinics by name, city, phone or email..." value={search} onChange={(event) => setSearch(event.target.value)} />
+          <select aria-label="Filter clinics by status" className="rounded-md border border-slate-300 px-3 py-2 text-sm" value={status} onChange={(event) => setStatus(event.target.value as typeof status)}>
             <option value="ALL">Status: All</option>
             <option value="ACTIVE">Active</option>
             <option value="INACTIVE">Inactive</option>
           </select>
         </div>
 
-        <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200">
-          <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="bg-teal-50 text-xs font-semibold uppercase text-slate-600">
+        <div className="mt-3 overflow-x-auto border-y border-slate-200">
+          <table className="w-full min-w-[760px] text-left text-[13px]">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
               <tr>
-                <th className="w-20 p-4">Sr No</th>
-                <th className="p-4">Clinic</th>
-                <th className="p-4">Contact</th>
-                <th className="p-4">Branches</th>
-                <th className="p-4">Users</th>
-                <th className="p-4">Status</th>
-                <th className="p-4">Actions</th>
+                <th className="w-16 px-3 py-3">Sr No</th>
+                <th className="px-3 py-2.5">Clinic</th>
+                <th className="px-3 py-2.5">Contact</th>
+                <th className="px-3 py-2.5">Branches</th>
+                <th className="px-3 py-2.5">Users</th>
+                <th className="px-3 py-2.5">Status</th>
+                <th className="px-3 py-2.5">Actions</th>
               </tr>
             </thead>
             <tbody>
               {paginatedClinics.map((clinic, index) => (
-                <tr className="border-t border-slate-200" key={clinic.id}>
-                  <td className="p-4 font-medium text-slate-500">
+                <tr className="border-t border-slate-100 hover:bg-slate-50/70" key={clinic.id}>
+                  <td className="px-3 py-2.5 font-medium text-slate-500">
                     {(currentPage - 1) * pageSize + index + 1}
                   </td>
-                  <td className="p-4">
+                  <td className="px-3 py-2.5">
                     <div>
                       <p className="font-semibold">{clinic.name}</p>
                       <p className="text-xs text-slate-500">{clinic.address ?? '-'}</p>
                     </div>
                   </td>
-                  <td className="p-4 text-slate-600">
+                  <td className="px-3 py-2.5 text-slate-600">
                     <p>{clinic.phone}</p>
                     <p className="mt-1">{clinic.email ?? '-'}</p>
                   </td>
-                  <td className="p-4 font-medium">{clinic.branchCount ?? 0}</td>
-                  <td className="p-4 font-medium">{clinic.userCount ?? 0}</td>
-                  <td className="p-4">
+                  <td className="px-3 py-2.5 font-medium">{clinic.branchCount ?? 0}</td>
+                  <td className="px-3 py-2.5 font-medium">{clinic.userCount ?? 0}</td>
+                  <td className="px-3 py-2.5">
                     <span className={`rounded-md px-3 py-1 text-xs font-semibold ${clinic.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
                       {clinic.isActive ? 'Active' : 'Inactive'}
                     </span>
                   </td>
-                  <td className="p-4">
-                    <div className="flex gap-2">
+                  <td className="px-3 py-2.5">
+                    <div className="flex items-center gap-1.5">
                       <IconButton label="View clinic" onClick={() => void openView(clinic)}><ViewIcon /></IconButton>
                       <IconButton label="Edit clinic" onClick={() => void openEdit(clinic)} tone="primary"><EditIcon /></IconButton>
                       <IconButton label="Delete clinic" onClick={() => openDelete(clinic)} tone="danger"><DeleteIcon /></IconButton>
@@ -454,7 +453,7 @@ export const ClinicsPage = () => {
                   <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-4" key={branch.id ?? index}>
                     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                       <p className="text-sm font-semibold text-slate-800">Branch {index + 1}</p>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         {modal === 'EDIT' ? (
                           <span className={`rounded-md px-3 py-1 text-xs font-semibold ${branch.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
                             {branch.isActive ? 'Active' : 'Inactive'}

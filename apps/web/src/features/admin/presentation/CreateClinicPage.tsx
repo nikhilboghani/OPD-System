@@ -81,7 +81,7 @@ export const CreateClinicPage = () => {
   };
 
   return (
-    <form className="max-w-4xl rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5" noValidate onSubmit={handleSubmit}>
+    <form className="max-w-4xl bg-white p-4 sm:p-5" noValidate onSubmit={handleSubmit}>
       <div className="border-b border-slate-200 pb-4">
         <h1 className="text-2xl font-semibold">Create Clinic</h1>
         <p className="mt-1 text-sm text-slate-500">Add clinic details and at least one branch.</p>
@@ -116,7 +116,7 @@ export const CreateClinicPage = () => {
       <h2 className="mt-6 text-base font-semibold">Branches</h2>
       <div className="mt-3 space-y-3">
         {form.branches.map((branch, index) => (
-          <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-4" key={index}>
+          <div className="bg-slate-50/60 p-4" key={index}>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm font-semibold text-slate-800">Branch {index + 1}</p>
               {form.branches.length > 1 ? (

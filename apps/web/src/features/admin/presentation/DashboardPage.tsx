@@ -159,56 +159,55 @@ export const DashboardPage = () => {
   return (
     <section>
       <div>
-        <h1 className="text-3xl font-semibold">Dashboard</h1>
-        <p className="mt-2 text-sm text-slate-500">
+        <p className="text-sm text-slate-500">
           Signed in as {user?.firstName} {user?.lastName} ({user?.role})
         </p>
       </div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {summaryCards.map(({ Icon, helper, iconClass, label, value }) => (
-          <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm" key={label}>
+          <div className="bg-white p-4" key={label}>
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-sm text-slate-500">{label}</p>
-                <p className="mt-3 text-3xl font-semibold">{value}</p>
+                <p className="mt-3 text-2xl font-semibold">{value}</p>
               </div>
-              <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${iconClass}`}>
+              <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${iconClass}`}>
                 <Icon />
               </div>
             </div>
-            <p className="mt-2 text-sm text-slate-500">{helper}</p>
+            <p className="text-sm text-slate-500">{helper}</p>
           </div>
         ))}
       </div>
 
-      <div className="mt-6 grid gap-5 lg:grid-cols-2">
-        <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <section className="bg-white p-4">
           <h2 className="text-lg font-semibold">Users by Role</h2>
-          <div className="mt-5">
+          <div className="mt-4">
             <DonutChart data={userRoleData} totalLabel="users" />
           </div>
         </section>
 
-        <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="bg-white p-4">
           <h2 className="text-lg font-semibold">
             {user?.role === UserRole.SUPER_ADMIN ? 'Clinic Status' : 'User Status'}
           </h2>
-          <div className="mt-5">
+          <div className="mt-4">
             <DonutChart data={statusData} totalLabel={user?.role === UserRole.SUPER_ADMIN ? 'clinics' : 'users'} />
           </div>
         </section>
       </div>
 
       {user?.role === UserRole.SUPER_ADMIN ? (
-        <section className="mt-6 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="mt-4 bg-white p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold">Clinic Volume</h2>
               <p className="mt-1 text-sm text-slate-500">Top clinics by branch and user count</p>
             </div>
           </div>
-          <div className="mt-5">
+          <div className="mt-4">
             <ColumnChart data={clinicVolumeData.length > 0 ? clinicVolumeData : [{ label: 'No Data', value: 0, color: '#94a3b8' }]} />
           </div>
         </section>
