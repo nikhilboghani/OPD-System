@@ -14,3 +14,7 @@ billing, reporting, sync, notification, or advanced permission modules until req
 
 Preserve the existing frontend/backend architecture, API response format, validation style,
 auth boundaries, and clinic isolation rules.
+
+Clinic-facing screens, especially login and operational forms, must be polished and fully
+responsive with mobile, tablet, and laptop as the primary target viewports. Keep layouts
+practical, clear, touch-friendly, and consistent with the OPD admin design language.

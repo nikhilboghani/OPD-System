@@ -165,7 +165,7 @@ export const DashboardPage = () => {
         </p>
       </div>
 
-      <div className="mt-7 grid gap-4 md:grid-cols-4">
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {summaryCards.map(({ Icon, helper, iconClass, label, value }) => (
           <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm" key={label}>
             <div className="flex items-start justify-between gap-3">
@@ -182,7 +182,7 @@ export const DashboardPage = () => {
         ))}
       </div>
 
-      <div className="mt-6 grid gap-5 xl:grid-cols-2">
+      <div className="mt-6 grid gap-5 lg:grid-cols-2">
         <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="text-lg font-semibold">Users by Role</h2>
           <div className="mt-5">

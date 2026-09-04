@@ -159,13 +159,13 @@ export const UsersPage = () => {
         </button>
       </div>
 
-      <div className="mt-6 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-        <form className="flex flex-wrap gap-3" onSubmit={handleSearch}>
+      <div className="mt-6 rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+        <form className="grid gap-3 md:grid-cols-[1fr_auto]" onSubmit={handleSearch}>
           <input aria-label="Search users" className="min-w-0 flex-1 rounded-md border border-slate-300 px-4 py-3 text-sm" placeholder="Search users by name or username..." value={search} onChange={(event) => setSearch(event.target.value)} />
           <button className="rounded-md border border-slate-300 px-4 py-3 text-sm font-semibold" type="submit">Search</button>
         </form>
         <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200">
-          <table className="w-full min-w-[820px] text-left text-sm">
+          <table className="w-full min-w-[680px] text-left text-sm">
             <thead className="bg-teal-50 text-xs font-semibold uppercase text-slate-600">
               <tr>
                 <th className="w-20 p-4">Sr No</th>
@@ -216,7 +216,7 @@ export const UsersPage = () => {
       {(modal === 'ADD' || modal === 'EDIT') && (
         <Modal title={modal === 'ADD' ? 'Add User' : 'Edit User'} onClose={closeModal}>
           <form noValidate onSubmit={saveUser}>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2">
               {(['firstName', 'lastName', 'mobile', 'email'] as const).map((field) => (
                 field === 'mobile' ? (
                   <label className="text-sm font-medium text-slate-700" key={field}>

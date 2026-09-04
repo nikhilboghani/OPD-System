@@ -81,12 +81,12 @@ export const CreateClinicPage = () => {
   };
 
   return (
-    <form className="max-w-4xl rounded-lg border border-slate-200 bg-white p-5 shadow-sm" noValidate onSubmit={handleSubmit}>
+    <form className="max-w-4xl rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5" noValidate onSubmit={handleSubmit}>
       <div className="border-b border-slate-200 pb-4">
         <h1 className="text-2xl font-semibold">Create Clinic</h1>
         <p className="mt-1 text-sm text-slate-500">Add clinic details and at least one branch.</p>
       </div>
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+      <div className="mt-5 grid gap-4 md:grid-cols-2">
         {(['name', 'phone', 'email', 'registrationNumber', 'address'] as const).map((field) => (
           <label className="block text-sm font-medium text-slate-700" key={field}>
             {clinicFieldLabels[field]}

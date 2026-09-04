@@ -9,6 +9,7 @@ import {
   FaEye,
   FaHospital,
   FaLock,
+  FaBars,
   FaPlus,
   FaTimes,
   FaTrash,
@@ -52,6 +53,7 @@ export const EditIcon = makeIcon(FaEdit);
 export const DeleteIcon = makeIcon(FaTrash);
 export const AddIcon = makeIcon(FaPlus);
 export const CloseIcon = makeIcon(FaTimes);
+export const MenuIcon = makeIcon(FaBars, 'h-5 w-5');
 
 export const DashboardIcon = makeIcon(FaChartPie, 'h-5 w-5');
 export const ClinicIcon = makeIcon(FaHospital, 'h-5 w-5');

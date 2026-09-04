@@ -330,8 +330,8 @@ export const ClinicsPage = () => {
         </button>
       </div>
 
-      <div className="mt-6 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap gap-3">
+      <div className="mt-6 rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+        <div className="grid gap-3 md:grid-cols-[1fr_auto]">
           <input aria-label="Search clinics" className="min-w-0 flex-1 rounded-md border border-slate-300 px-4 py-3 text-sm" placeholder="Search clinics by name, city, phone or email..." value={search} onChange={(event) => setSearch(event.target.value)} />
           <select aria-label="Filter clinics by status" className="rounded-md border border-slate-300 px-4 py-3 text-sm" value={status} onChange={(event) => setStatus(event.target.value as typeof status)}>
             <option value="ALL">Status: All</option>
@@ -341,7 +341,7 @@ export const ClinicsPage = () => {
         </div>
 
         <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200">
-          <table className="w-full min-w-[920px] text-left text-sm">
+          <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="bg-teal-50 text-xs font-semibold uppercase text-slate-600">
               <tr>
                 <th className="w-20 p-4">Sr No</th>
@@ -399,7 +399,7 @@ export const ClinicsPage = () => {
       {(modal === 'ADD' || modal === 'EDIT') && (
         <Modal title={modal === 'ADD' ? 'Add Clinic' : 'Edit Clinic'} onClose={closeModal}>
           <form noValidate onSubmit={saveClinic}>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2">
               <label className="text-sm font-medium text-slate-700">
                 {clinicFieldLabels.name}
                 <RequiredMark />
