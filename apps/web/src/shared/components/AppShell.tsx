@@ -18,7 +18,7 @@ import { SyncStatusBanner } from '@/shared/components/SyncStatusBanner';
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium ${
-    isActive ? 'bg-teal-50 text-teal-800' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
+    isActive ? 'bg-teal-700 text-white' : 'text-teal-50 hover:bg-teal-800 hover:text-white'
   }`;
 
 const getPageTitle = (pathname: string) => {
@@ -67,7 +67,7 @@ export const AppShell = () => {
 
   const Navigation = ({ onNavigate }: { onNavigate?: () => void }) => (
     <nav className="space-y-1 px-3 py-4">
-      <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-normal text-slate-400">Main Menu</p>
+      <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-normal text-teal-100">Main Menu</p>
       <NavLink className={navClass} end to={home} onClick={onNavigate}>
         <DashboardIcon /> Dashboard
       </NavLink>
@@ -112,13 +112,13 @@ export const AppShell = () => {
   );
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-950">
-      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-slate-200 bg-white lg:block">
-        <div className="flex h-16 items-center gap-3 border-b border-slate-200 px-5">
+    <main className="min-h-screen overflow-x-hidden bg-slate-50 text-slate-950">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-[#0B3B4A] bg-[#123F4D] text-white lg:block">
+        <div className="flex h-16 items-center gap-3 border-b border-teal-800 px-5">
           <div className="grid h-9 w-9 place-items-center rounded-full bg-teal-700 text-sm font-bold text-white">OPD</div>
           <div>
             <p className="font-semibold">OPD System</p>
-            <p className="text-xs text-slate-500">{isSystemAdmin ? 'System Administration' : 'Clinic Workspace'}</p>
+            <p className="text-xs text-teal-100">{isSystemAdmin ? 'System Administration' : 'Clinic Workspace'}</p>
           </div>
         </div>
         <Navigation />
@@ -126,18 +126,18 @@ export const AppShell = () => {
 
       {isMobileNavOpen ? (
         <div className="fixed inset-0 z-40 bg-slate-950/40 lg:hidden">
-          <aside className="h-full w-[min(20rem,86vw)] border-r border-slate-200 bg-white shadow-xl">
-            <div className="flex h-16 items-center justify-between gap-3 border-b border-slate-200 px-5">
+          <aside className="h-full w-[min(20rem,86vw)] border-r border-[#0B3B4A] bg-[#123F4D] text-white shadow-xl">
+            <div className="flex h-16 items-center justify-between gap-3 border-b border-[#0B3B4A] px-5">
               <div className="flex min-w-0 items-center gap-3">
                 <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-teal-700 text-sm font-bold text-white">OPD</div>
                 <div className="min-w-0">
                   <p className="truncate font-semibold">OPD System</p>
-                  <p className="truncate text-xs text-slate-500">{isSystemAdmin ? 'System Administration' : 'Clinic Workspace'}</p>
+                  <p className="truncate text-xs text-teal-100">{isSystemAdmin ? 'System Administration' : 'Clinic Workspace'}</p>
                 </div>
               </div>
               <button
                 aria-label="Close navigation"
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-slate-200 text-slate-600"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-teal-600 text-white"
                 onClick={() => setMobileNavOpen(false)}
                 type="button"
               >
@@ -149,8 +149,8 @@ export const AppShell = () => {
         </div>
       ) : null}
 
-      <div className="lg:pl-64">
-        <header className="sticky top-0 z-10 h-16 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <div className="min-w-0 lg:pl-64">
+        <header className="sticky top-0 z-10 h-16 border-b border-[#D9E7EA] bg-[#F4F9FB]/95 backdrop-blur">
           <div className="flex h-full items-center justify-between px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button
@@ -190,7 +190,7 @@ export const AppShell = () => {
           </div>
         </header>
         <SyncStatusBanner />
-        <section className="px-4 py-4 sm:px-6 lg:px-8 lg:py-5">
+        <section className="min-w-0 max-w-full px-4 py-4 sm:px-6 lg:px-8 lg:py-5">
           <Outlet />
         </section>
       </div>

@@ -43,8 +43,17 @@ const generateVisitNumber = async (clinicId: string) => {
   return `V-${String(count + 1).padStart(6, '0')}`;
 };
 
-const normalizeWorkspaceBody = (body: Record<string, unknown>) => ({
+const normalizeWorkspaceBody = (body: Record<string, unknown>, chartSavedBy?: string) => ({
   ...body,
+  examination:
+    typeof body.examination === 'object' && body.examination !== null
+      ? {
+          ...(body.examination as Record<string, unknown>),
+          ...(typeof (body.examination as Record<string, unknown>).chartDrawing === 'string'
+            ? { chartSavedAt: new Date(), chartSavedBy }
+            : {}),
+        }
+      : body.examination,
   followUp:
     typeof body.followUp === 'object' && body.followUp !== null
       ? {
@@ -139,7 +148,7 @@ export const updateVisit: RequestHandler = async (req, res, next) => {
       throw new AppError('Completed visits cannot be edited', 409, 'VISIT_COMPLETED');
     }
 
-    Object.assign(visit, normalizeWorkspaceBody(req.body));
+    Object.assign(visit, normalizeWorkspaceBody(req.body, req.authUser!.id));
     await visit.save();
 
     req.log.info({ visitId: visit.id, clinicId }, 'visit updated');
@@ -162,7 +171,7 @@ export const completeVisit: RequestHandler = async (req, res, next) => {
       throw new AppError('Visit is already completed', 409, 'VISIT_COMPLETED');
     }
 
-    Object.assign(visit, normalizeWorkspaceBody(req.body));
+    Object.assign(visit, normalizeWorkspaceBody(req.body, req.authUser!.id));
     visit.status = 'COMPLETED';
     visit.completedAt = new Date();
     await visit.save();

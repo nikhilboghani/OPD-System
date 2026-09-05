@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
-import { FaCalendarAlt, FaCamera, FaExclamationCircle, FaHistory, FaMapMarkerAlt, FaPlus, FaUserEdit } from 'react-icons/fa';
+import { FaCamera, FaExclamationCircle, FaHistory, FaMapMarkerAlt, FaPlus, FaUserEdit } from 'react-icons/fa';
 import { useNavigate, useParams } from 'react-router-dom';
 import { z } from 'zod';
 
@@ -14,9 +14,11 @@ import { getZodFieldErrors, type FieldErrors } from '@/shared/utils/form-validat
 
 import {
   appointmentsApi,
+  clinicalSettingsApi,
   patientsApi,
   visitsApi,
   type AppointmentOptions,
+  type ClinicalSetting,
   type Patient,
   type PatientAllergy,
   type PatientNote,
@@ -83,9 +85,9 @@ const DetailItem = ({ label, value }: { label: string; value?: string | number }
   </div>
 );
 
-const clinicalItemText = (items?: Array<{ customText?: string; masterId?: string }>) =>
+const clinicalItemText = (items: Array<{ customText?: string; masterId?: string }> | undefined, settings: ClinicalSetting[] = []) =>
   items
-    ?.map((item) => item.customText?.trim() || (item.masterId ? 'Selected master' : ''))
+    ?.map((item) => item.customText?.trim() || settings.find((setting) => setting.id === item.masterId)?.name || settings.find((setting) => setting.id === item.masterId)?.code || (item.masterId ? 'Selected master' : ''))
     .filter(Boolean)
     .join(', ') || '-';
 
@@ -100,6 +102,7 @@ export const PatientProfilePage = () => {
   const [notes, setNotes] = useState<PatientNote[]>([]);
   const [visits, setVisits] = useState<Visit[]>([]);
   const [options, setOptions] = useState<AppointmentOptions>({ branches: [], doctors: [], patients: [] });
+  const [masters, setMasters] = useState<Record<string, ClinicalSetting[]>>({});
   const [activeTab, setActiveTab] = useState<PatientTab>('OVERVIEW');
   const [modal, setModal] = useState<'EDIT_PATIENT' | 'APPOINTMENT' | 'VISIT' | 'ALLERGY' | 'NOTE' | 'PREVIOUS_VISIT'>();
   const [selectedVisit, setSelectedVisit] = useState<Visit>();
@@ -141,16 +144,26 @@ export const PatientProfilePage = () => {
     }
 
     try {
-      const [profileResponse, visitsResponse, optionsResponse] = await Promise.all([
+      const [profileResponse, visitsResponse, optionsResponse, complaints, diagnoses, treatments, advice] = await Promise.all([
         patientsApi.get(patientId),
         visitsApi.listByPatient(patientId),
         appointmentsApi.options(),
+        clinicalSettingsApi.list('COMPLAINT'),
+        clinicalSettingsApi.list('DIAGNOSIS'),
+        clinicalSettingsApi.list('TREATMENT'),
+        clinicalSettingsApi.list('ADVICE'),
       ]);
       setPatient(profileResponse.data.patient);
       setAllergies(profileResponse.data.allergies);
       setNotes(profileResponse.data.notes);
       setVisits(visitsResponse.data.visits);
       setOptions(optionsResponse.data);
+      setMasters({
+        COMPLAINT: complaints.data.settings,
+        DIAGNOSIS: diagnoses.data.settings,
+        TREATMENT: treatments.data.settings,
+        ADVICE: advice.data.settings,
+      });
     } catch (error) {
       showError(getApiErrorMessage(error, 'Unable to load patient profile.'));
     }
@@ -160,12 +173,22 @@ export const PatientProfilePage = () => {
     void load();
   }, [load]);
 
+  const masterOptions = useMemo(
+    () => ({
+      complaints: masters.COMPLAINT ?? [],
+      diagnoses: masters.DIAGNOSIS ?? [],
+      treatments: masters.TREATMENT ?? [],
+      advice: masters.ADVICE ?? [],
+    }),
+    [masters],
+  );
+
   const latestVisit = visits[0];
   const summaryVisit = visits.find((visit) => visit.id === summaryVisitId) ?? latestVisit;
   const primaryDiagnosis = useMemo(() => {
     const diagnosis = summaryVisit?.diagnoses?.find((item) => item.isPrimary) ?? summaryVisit?.diagnoses?.[0];
-    return diagnosis?.customText ?? '-';
-  }, [summaryVisit]);
+    return diagnosis?.customText ?? masterOptions.diagnoses.find((setting) => setting.id === diagnosis?.masterId)?.name ?? '-';
+  }, [masterOptions.diagnoses, summaryVisit]);
 
   const closeModal = () => {
     setModal(undefined);
@@ -443,7 +466,7 @@ export const PatientProfilePage = () => {
 
   return (
     <section>
-      <div className="bg-white px-4 py-3">
+      <div className="border border-teal-100 bg-teal-50/40 px-4 py-3">
         <div className="grid gap-3 lg:grid-cols-[1fr_auto]">
           <div className="flex min-w-0 gap-3">
             <div className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full bg-slate-100 text-lg font-semibold text-teal-800 sm:h-16 sm:w-16 sm:text-xl">
@@ -467,37 +490,21 @@ export const PatientProfilePage = () => {
                 <span className="text-slate-300">|</span>
                 <span>{patient.gender}</span>
                 <span className="text-slate-300">|</span>
-                <span>{patient.mobile}</span>
+                <span className="inline-flex min-w-0 flex-wrap items-center gap-1"><span className="shrink-0">{patient.mobile}</span><span className="text-slate-300">|</span><FaMapMarkerAlt className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" /><span className="break-words">{patient.address ?? patient.city ?? 'Address not provided'}</span></span>
               </div>
               {activeAllergies.length ? (
                 <div className="mt-2 inline-flex max-w-full items-center gap-2 rounded-md bg-rose-50 px-3 py-1.5 text-sm font-semibold text-rose-700">
                   <FaExclamationCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">Allergies: {activeAllergies.map((allergy) => allergy.customName ?? 'Selected allergy').join(', ')}</span>
+                  <span className="break-words">Allergies: {activeAllergies.map((allergy) => allergy.customName ?? 'Selected allergy').join(', ')}</span>
                 </div>
               ) : null}
             </div>
           </div>
 
-          <div className="grid gap-2 sm:grid-cols-[auto_auto] lg:min-w-[27rem]">
-            <div className="flex items-center gap-2 text-sm">
-              <FaMapMarkerAlt className="h-4 w-4 text-slate-400" aria-hidden="true" />
-              <div>
-                <p className="text-xs text-slate-500">City</p>
-                <p className="font-semibold text-slate-800">{patient.city ?? '-'}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 text-sm">
-              <FaCalendarAlt className="h-4 w-4 text-slate-400" aria-hidden="true" />
-              <div>
-                <p className="text-xs text-slate-500">Registered On</p>
-                <p className="font-semibold text-slate-800">{formatDate(patient.createdAt)}</p>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2 sm:col-span-2 lg:justify-end">
+          <div className="flex flex-wrap content-center gap-2 lg:min-w-[27rem] lg:justify-end">
               <button className="inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100" onClick={openEditPatient} type="button"><FaUserEdit /> Edit Patient</button>
               <button className="inline-flex h-9 items-center gap-2 rounded-md bg-teal-700 px-3 text-sm font-semibold text-white hover:bg-teal-800" onClick={() => setModal('VISIT')} type="button"><FaPlus /> New O/E/T</button>
               <button className="inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-semibold text-teal-700 hover:bg-teal-50" onClick={() => document.getElementById('previous-visits')?.scrollIntoView({ behavior: 'smooth' })} type="button"><FaHistory /> Previous Visits</button>
-            </div>
           </div>
         </div>
       </div>
@@ -550,13 +557,13 @@ export const PatientProfilePage = () => {
                 <p className="text-slate-500">Diagnosis</p>
                 <p className="font-semibold text-slate-900">{primaryDiagnosis}</p>
                 <p className="text-slate-500">Complaints</p>
-                <p className="font-semibold text-slate-900">{clinicalItemText(summaryVisit?.complaints)}</p>
+                <p className="font-semibold text-slate-900">{clinicalItemText(summaryVisit?.complaints, masterOptions.complaints)}</p>
                 <p className="text-slate-500">Treatment</p>
-                <p className="font-semibold text-slate-900">{clinicalItemText(summaryVisit?.treatments)}</p>
+                <p className="font-semibold text-slate-900">{clinicalItemText(summaryVisit?.treatments, masterOptions.treatments)}</p>
                 <p className="text-slate-500">Prescription</p>
                 <p className="font-semibold text-slate-900">{medicineText(summaryVisit)}</p>
                 <p className="text-slate-500">Advice</p>
-                <p className="font-semibold text-slate-900">{clinicalItemText(summaryVisit?.advice)}</p>
+                <p className="font-semibold text-slate-900">{clinicalItemText(summaryVisit?.advice, masterOptions.advice)}</p>
                 <p className="text-slate-500">Follow-Up</p>
                 <p className="font-semibold text-slate-900">{summaryVisit?.followUp?.followUpDate ? formatDate(summaryVisit.followUp.followUpDate) : '-'}</p>
               </div>
@@ -600,8 +607,8 @@ export const PatientProfilePage = () => {
                 <button className={`grid w-full grid-cols-[5.5rem_1fr_auto] items-center gap-3 px-2 py-2 text-left text-sm hover:bg-slate-50 ${summaryVisit?.id === visit.id ? 'bg-teal-50 text-teal-900' : ''}`} key={visit.id} onClick={() => setSummaryVisitId(visit.id)} type="button">
                   <span className="text-slate-500">{formatDate(visit.createdAt)}</span>
                   <span className="min-w-0">
-                    <span className="block truncate font-semibold text-slate-900">{clinicalItemText(visit.diagnoses)}</span>
-                    <span className="block truncate text-xs text-slate-500">{visit.visitType}</span>
+                    <span className="block break-words font-semibold text-slate-900">{clinicalItemText(visit.diagnoses, masterOptions.diagnoses)}</span>
+                    <span className="block break-words text-xs text-slate-500">{visit.visitType}</span>
                   </span>
                   <ViewIcon />
                 </button>
@@ -615,30 +622,30 @@ export const PatientProfilePage = () => {
       {activeTab === 'TIMELINE' ? (
         <section className="mt-3 bg-white p-3">
           <div className="overflow-x-auto border-y border-slate-200">
-            <table className="w-full min-w-[980px] text-left text-[13px]">
+            <table className="w-full min-w-[980px] table-fixed text-left text-[13px]">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
                 <tr>
-                  <th className="px-3 py-2.5">Date</th>
-                  <th className="px-3 py-2.5">Visit</th>
+                  <th className="w-28 px-3 py-2.5">Date</th>
+                  <th className="w-28 px-3 py-2.5">Visit</th>
                   <th className="px-3 py-2.5">Complaints</th>
                   <th className="px-3 py-2.5">Diagnosis</th>
                   <th className="px-3 py-2.5">Treatment</th>
                   <th className="px-3 py-2.5">Prescription</th>
-                  <th className="px-3 py-2.5">Follow-Up</th>
-                  <th className="px-3 py-2.5">Action</th>
+                  <th className="w-28 px-3 py-2.5">Follow-Up</th>
+                  <th className="w-28 px-3 py-2.5">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {completedVisits.map((visit) => (
                   <tr className="border-t border-slate-100 hover:bg-slate-50/70" key={visit.id}>
-                    <td className="px-3 py-2.5">{formatDate(visit.createdAt)}</td>
-                    <td className="px-3 py-2.5 font-semibold">{visit.visitNumber}</td>
-                    <td className="px-3 py-2.5">{clinicalItemText(visit.complaints)}</td>
-                    <td className="px-3 py-2.5">{clinicalItemText(visit.diagnoses)}</td>
-                    <td className="px-3 py-2.5">{clinicalItemText(visit.treatments)}</td>
-                    <td className="px-3 py-2.5">{medicineText(visit)}</td>
-                    <td className="px-3 py-2.5">{visit.followUp?.followUpDate ? formatDate(visit.followUp.followUpDate) : '-'}</td>
-                    <td className="px-3 py-2.5"><button className="inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-semibold text-teal-700 hover:bg-teal-50" onClick={() => navigate(`/app/visits/${visit.id}`)} type="button"><ViewIcon /> Open</button></td>
+                    <td className="align-top px-3 py-3">{formatDate(visit.createdAt)}</td>
+                    <td className="break-words align-top px-3 py-3 font-semibold">{visit.visitNumber}</td>
+                    <td className="break-words align-top px-3 py-3 leading-relaxed">{clinicalItemText(visit.complaints, masterOptions.complaints)}</td>
+                    <td className="break-words align-top px-3 py-3 leading-relaxed">{clinicalItemText(visit.diagnoses, masterOptions.diagnoses)}</td>
+                    <td className="break-words align-top px-3 py-3 leading-relaxed">{clinicalItemText(visit.treatments, masterOptions.treatments)}</td>
+                    <td className="break-words align-top px-3 py-3 leading-relaxed">{medicineText(visit)}</td>
+                    <td className="align-top px-3 py-3">{visit.followUp?.followUpDate ? formatDate(visit.followUp.followUpDate) : '-'}</td>
+                    <td className="align-top px-3 py-3"><button className="inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-semibold text-teal-700 hover:bg-teal-50" onClick={() => navigate(`/app/visits/${visit.id}`)} type="button"><ViewIcon /> Open</button></td>
                   </tr>
                 ))}
                 {!completedVisits.length ? (

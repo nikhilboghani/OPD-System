@@ -59,6 +59,9 @@ const visitWorkspaceSchema = z.object({
       diagnosisLocationId: objectIdSchema.optional(),
       diagnosisLocationNotes: optionalText,
       findings: optionalText,
+      chartImageUrl: z.string().max(700000).optional(),
+      chartDrawing: z.string().max(200000).optional(),
+      chartSavedAt: z.string().datetime().optional(),
     })
     .optional(),
   complaints: z.array(selectedItemSchema).optional(),

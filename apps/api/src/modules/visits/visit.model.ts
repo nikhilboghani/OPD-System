@@ -42,6 +42,10 @@ const examinationSchema = new Schema(
     diagnosisLocationId: { type: Schema.Types.ObjectId, ref: 'ClinicalSetting' },
     diagnosisLocationNotes: { type: String, trim: true },
     findings: { type: String, trim: true },
+    chartImageUrl: { type: String, trim: true, maxlength: 700000 },
+    chartDrawing: { type: String, trim: true, maxlength: 200000 },
+    chartSavedAt: { type: Date },
+    chartSavedBy: { type: Schema.Types.ObjectId, ref: 'User' },
   },
   { _id: false },
 );
