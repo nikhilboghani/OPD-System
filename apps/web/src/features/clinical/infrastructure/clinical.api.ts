@@ -81,6 +81,7 @@ export type Patient = {
   isActive: boolean;
   createdAt?: string;
   updatedAt?: string;
+  billingSummary?: BillingSummary;
 };
 
 export type PatientAllergy = {
@@ -171,6 +172,25 @@ export type Visit = {
   createdAt: string;
 };
 
+export type Bill = {
+  id: string;
+  patientId: string;
+  visitId: string;
+  invoiceNumber: string;
+  items: Array<{ label: string; amount: number }>;
+  subtotal: number;
+  discount: number;
+  total: number;
+  paid: number;
+  due: number;
+  credit: number;
+  payments: Array<{ amount: number; method: string; note?: string; receivedAt: string }>;
+  notes?: string;
+  createdAt: string;
+};
+
+export type BillingSummary = { total: number; paid: number; due: number; credit: number };
+
 export type ClinicalItem = {
   masterId?: string;
   customText?: string;
@@ -240,7 +260,7 @@ export const patientsApi = {
       { headers: authHeaders() },
     ),
   get: (patientId: string) =>
-    httpClient.get<ApiSuccessResponse<{ patient: Patient; allergies: PatientAllergy[]; notes: PatientNote[] }>>(`/patients/${patientId}`, {
+    httpClient.get<ApiSuccessResponse<{ patient: Patient; allergies: PatientAllergy[]; notes: PatientNote[]; billingSummary?: BillingSummary }>>(`/patients/${patientId}`, {
       headers: authHeaders(),
     }),
   update: (patientId: string, input: Partial<CreatePatientInput>) =>
@@ -317,4 +337,13 @@ export const visitsApi = {
     httpClient.post<ApiSuccessResponse<{ visit: Visit }>, Partial<Visit>>(`/visits/${visitId}/complete`, input, {
       headers: authHeaders(),
     }),
+};
+
+export const billingApi = {
+  listByPatient: (patientId: string) =>
+    httpClient.get<ApiSuccessResponse<{ bills: Bill[]; summary: BillingSummary }>>(`/billing/patients/${patientId}`, { headers: authHeaders() }),
+  create: (input: { patientId: string; visitId: string; items: Array<{ label: string; amount: number }>; discount: number; payments: Array<{ amount: number; method: string; note?: string }>; notes?: string }) =>
+    httpClient.post<ApiSuccessResponse<{ bill: Bill }>, typeof input>('/billing', input, { headers: authHeaders() }),
+  addPayment: (billId: string, input: { amount: number; method: string; note?: string }) =>
+    httpClient.post<ApiSuccessResponse<{ bill: Bill }>, typeof input>(`/billing/${billId}/payments`, input, { headers: authHeaders() }),
 };

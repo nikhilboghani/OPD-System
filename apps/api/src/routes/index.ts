@@ -1,6 +1,7 @@
 import { Router } from 'express';
 
 import { appointmentRouter } from '@/modules/appointments/appointment.routes';
+import { billingRouter } from '@/modules/billing/billing.routes';
 import { isMongoConnected } from '@/config/database';
 import { authRouter } from '@/modules/auth/auth.routes';
 import { clinicRouter } from '@/modules/clinics/clinic.routes';
@@ -14,6 +15,7 @@ export const apiRouter = Router();
 
 apiRouter.use('/auth', authRouter);
 apiRouter.use('/appointments', appointmentRouter);
+apiRouter.use('/billing', billingRouter);
 apiRouter.use('/clinics', clinicRouter);
 apiRouter.use('/clinical-settings', clinicalSettingRouter);
 apiRouter.use('/patients', patientRouter);

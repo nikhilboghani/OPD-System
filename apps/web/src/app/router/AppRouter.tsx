@@ -11,6 +11,8 @@ import { ClinicalSettingsPage } from '@/features/clinical/presentation/ClinicalS
 import { PatientProfilePage } from '@/features/clinical/presentation/PatientProfilePage';
 import { PatientsPage } from '@/features/clinical/presentation/PatientsPage';
 import { VisitWorkspacePage } from '@/features/clinical/presentation/VisitWorkspacePage';
+import { BillingPage } from '@/features/clinical/presentation/BillingPage';
+import { PrescriptionPage } from '@/features/clinical/presentation/PrescriptionPage';
 import { ChangePasswordPage } from '@/features/auth/presentation/ChangePasswordPage';
 import { ForgotPasswordPage } from '@/features/auth/presentation/ForgotPasswordPage';
 import { LoginPage } from '@/features/auth/presentation/LoginPage';
@@ -38,9 +40,11 @@ export const AppRouter = () => (
         <Route index element={<DashboardPage />} />
         <Route path="patients" element={<PatientsPage />} />
         <Route path="patients/:patientId" element={<PatientProfilePage />} />
+        <Route path="patients/:patientId/billing" element={<BillingPage />} />
         <Route path="appointments" element={<AppointmentsPage />} />
         <Route path="visits/:visitId" element={<ProtectedRoute roles={[UserRole.ADMIN, UserRole.DOCTOR]} />}>
           <Route index element={<VisitWorkspacePage />} />
+          <Route path="prescription" element={<PrescriptionPage />} />
         </Route>
         <Route path="clinical-settings" element={<ClinicalSettingsPage />} />
         <Route path="users" element={<ProtectedRoute roles={[UserRole.ADMIN]} />}>

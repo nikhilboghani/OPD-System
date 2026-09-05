@@ -2,6 +2,7 @@ import type { RequestHandler } from 'express';
 import { Types } from 'mongoose';
 
 import { ClinicalSettingModel } from '@/modules/clinical-settings/clinical-setting.model';
+import { BillModel } from '@/modules/billing/billing.model';
 import { PatientAllergyModel, type PatientAllergyDocument } from '@/modules/patients/patient-allergy.model';
 import { PatientModel } from '@/modules/patients/patient.model';
 import { PatientNoteModel, type PatientNoteDocument } from '@/modules/patients/patient-note.model';
@@ -99,15 +100,19 @@ export const getPatientProfile: RequestHandler = async (req, res, next) => {
     const clinicId = getActorClinicId(req.authUser!);
     const patientId = String(req.params.patientId);
     const patient = await assertPatientAccess(patientId, clinicId);
-    const [allergies, notes] = await Promise.all([
+    const [allergies, notes, bills] = await Promise.all([
       PatientAllergyModel.find({ clinicId, patientId: patient._id }).sort({ createdAt: -1 }),
       PatientNoteModel.find({ clinicId, patientId: patient._id, isActive: true }).sort({ createdAt: -1 }).populate('createdBy', 'firstName lastName username'),
+      BillModel.find({ clinicId, patientId: patient._id }).select('total payments'),
     ]);
+    const total = bills.reduce((sum, bill) => sum + bill.total, 0);
+    const paid = bills.reduce((sum, bill) => sum + bill.payments.reduce((paymentSum, payment) => paymentSum + payment.amount, 0), 0);
 
     sendSuccess(res, 200, 'Patient profile loaded', {
       patient: serializePatient(patient),
       allergies: allergies.map(serializeAllergy),
       notes: notes.map(serializeNote),
+      billingSummary: { total, paid, due: Math.max(total - paid, 0), credit: Math.max(paid - total, 0) },
     });
   } catch (error) {
     next(error);

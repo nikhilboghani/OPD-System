@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
-import { FaCamera, FaExclamationCircle, FaHistory, FaMapMarkerAlt, FaPlus, FaUserEdit } from 'react-icons/fa';
+import { FaCamera, FaExclamationCircle, FaMapMarkerAlt, FaPlus, FaUserEdit } from 'react-icons/fa';
 import { useNavigate, useParams } from 'react-router-dom';
 import { z } from 'zod';
 
@@ -14,10 +14,12 @@ import { getZodFieldErrors, type FieldErrors } from '@/shared/utils/form-validat
 
 import {
   appointmentsApi,
+  billingApi,
   clinicalSettingsApi,
   patientsApi,
   visitsApi,
   type AppointmentOptions,
+  type BillingSummary,
   type ClinicalSetting,
   type Patient,
   type PatientAllergy,
@@ -101,6 +103,7 @@ export const PatientProfilePage = () => {
   const [allergies, setAllergies] = useState<PatientAllergy[]>([]);
   const [notes, setNotes] = useState<PatientNote[]>([]);
   const [visits, setVisits] = useState<Visit[]>([]);
+  const [billingSummary, setBillingSummary] = useState<BillingSummary>({ total: 0, paid: 0, due: 0, credit: 0 });
   const [options, setOptions] = useState<AppointmentOptions>({ branches: [], doctors: [], patients: [] });
   const [masters, setMasters] = useState<Record<string, ClinicalSetting[]>>({});
   const [activeTab, setActiveTab] = useState<PatientTab>('OVERVIEW');
@@ -144,9 +147,10 @@ export const PatientProfilePage = () => {
     }
 
     try {
-      const [profileResponse, visitsResponse, optionsResponse, complaints, diagnoses, treatments, advice] = await Promise.all([
+      const [profileResponse, visitsResponse, billingResponse, optionsResponse, complaints, diagnoses, treatments, advice] = await Promise.all([
         patientsApi.get(patientId),
         visitsApi.listByPatient(patientId),
+        billingApi.listByPatient(patientId),
         appointmentsApi.options(),
         clinicalSettingsApi.list('COMPLAINT'),
         clinicalSettingsApi.list('DIAGNOSIS'),
@@ -157,6 +161,7 @@ export const PatientProfilePage = () => {
       setAllergies(profileResponse.data.allergies);
       setNotes(profileResponse.data.notes);
       setVisits(visitsResponse.data.visits);
+      setBillingSummary(billingResponse.data.summary);
       setOptions(optionsResponse.data);
       setMasters({
         COMPLAINT: complaints.data.settings,
@@ -456,18 +461,19 @@ export const PatientProfilePage = () => {
 
   const activeAllergies = allergies.filter((allergy) => allergy.isActive);
   const completedVisits = visits.filter((visit) => visit.status === 'COMPLETED');
-  const tabItems: Array<{ key: PatientTab; label: string }> = [
+  const tabItems: Array<{ key: PatientTab | 'BILLING'; label: string }> = [
     { key: 'OVERVIEW', label: 'Overview' },
     { key: 'TIMELINE', label: 'Clinical Timeline' },
     { key: 'DEMOGRAPHICS', label: 'Demographics' },
     { key: 'ALLERGIES', label: 'Allergies' },
     { key: 'NOTES', label: 'Notes' },
+    { key: 'BILLING', label: 'Billing' },
   ];
 
   return (
     <section>
       <div className="border border-teal-100 bg-teal-50/40 px-4 py-3">
-        <div className="grid gap-3 lg:grid-cols-[1fr_auto]">
+        <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_auto]">
           <div className="flex min-w-0 gap-3">
             <div className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full bg-slate-100 text-lg font-semibold text-teal-800 sm:h-16 sm:w-16 sm:text-xl">
               {patient.profilePhoto ? <img alt={patientName(patient)} className="h-full w-full rounded-full object-cover" src={patient.profilePhoto} /> : patientInitials(patient)}
@@ -480,31 +486,32 @@ export const PatientProfilePage = () => {
                 <FaCamera className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 pt-0.5">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="break-words text-lg font-semibold text-slate-950 sm:text-xl">{patientName(patient)}</h1>
                 <span className="rounded-md bg-teal-50 px-2.5 py-1 text-sm font-semibold text-teal-800">{patient.patientNumber}</span>
               </div>
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-slate-600">
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-slate-600">
                 <span>{patient.age ?? '-'} Years</span>
                 <span className="text-slate-300">|</span>
                 <span>{patient.gender}</span>
                 <span className="text-slate-300">|</span>
-                <span className="inline-flex min-w-0 flex-wrap items-center gap-1"><span className="shrink-0">{patient.mobile}</span><span className="text-slate-300">|</span><FaMapMarkerAlt className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" /><span className="break-words">{patient.address ?? patient.city ?? 'Address not provided'}</span></span>
+                <span className="break-words">{patient.mobile}</span>
+                <span className="inline-flex min-w-0 items-center gap-1"><span className="text-slate-300">|</span><FaMapMarkerAlt className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" /><span className="break-words">{patient.address ?? patient.city ?? 'Address not provided'}</span></span>
               </div>
-              {activeAllergies.length ? (
-                <div className="mt-2 inline-flex max-w-full items-center gap-2 rounded-md bg-rose-50 px-3 py-1.5 text-sm font-semibold text-rose-700">
-                  <FaExclamationCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="break-words">Allergies: {activeAllergies.map((allergy) => allergy.customName ?? 'Selected allergy').join(', ')}</span>
-                </div>
-              ) : null}
+              <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-semibold">
+                {activeAllergies.length ? <span className="inline-flex max-w-full items-center gap-1 rounded-md bg-rose-50 px-2 py-1.5 text-rose-700"><FaExclamationCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="break-words">{activeAllergies.map((allergy) => allergy.customName ?? 'Selected allergy').join(', ')}</span></span> : null}
+              </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap content-center gap-2 lg:min-w-[27rem] lg:justify-end">
-              <button className="inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100" onClick={openEditPatient} type="button"><FaUserEdit /> Edit Patient</button>
-              <button className="inline-flex h-9 items-center gap-2 rounded-md bg-teal-700 px-3 text-sm font-semibold text-white hover:bg-teal-800" onClick={() => setModal('VISIT')} type="button"><FaPlus /> New O/E/T</button>
-              <button className="inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-semibold text-teal-700 hover:bg-teal-50" onClick={() => document.getElementById('previous-visits')?.scrollIntoView({ behavior: 'smooth' })} type="button"><FaHistory /> Previous Visits</button>
+          <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                <span className="rounded-md bg-rose-50 px-2.5 py-1.5 text-rose-700">Due: Rs. {billingSummary.due.toFixed(2)}</span>
+                <span className="rounded-md bg-amber-50 px-2.5 py-1.5 text-amber-700">Credit: Rs. {billingSummary.credit.toFixed(2)}</span>
+              </div>
+              <button aria-label="Edit patient" className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-slate-700 hover:bg-slate-100" onClick={openEditPatient} title="Edit patient" type="button"><FaUserEdit /></button>
+              <button className="inline-flex h-9 shrink-0 items-center gap-2 rounded-md bg-teal-700 px-3 text-sm font-semibold text-white hover:bg-teal-800" onClick={() => setModal('VISIT')} type="button"><FaPlus /> New O/E/T</button>
           </div>
         </div>
       </div>
@@ -514,7 +521,7 @@ export const PatientProfilePage = () => {
           <button
             className={`shrink-0 border-b-2 px-1 pb-2 pt-1 ${activeTab === tab.key ? 'border-teal-700 text-teal-800' : 'border-transparent hover:border-teal-600 hover:text-teal-700'}`}
             key={tab.key}
-            onClick={() => setActiveTab(tab.key)}
+            onClick={() => tab.key === 'BILLING' ? navigate(`/app/patients/${patient.id}/billing`) : setActiveTab(tab.key)}
             type="button"
           >
             {tab.label}
@@ -574,7 +581,6 @@ export const PatientProfilePage = () => {
             <h2 className="text-base font-semibold">Quick Actions</h2>
             <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               <button className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-teal-50 px-3 text-sm font-semibold text-teal-800 hover:bg-teal-100" onClick={() => setModal('VISIT')} type="button"><FaPlus /> New O/E/T</button>
-              <button className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-white px-3 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50" onClick={() => document.getElementById('previous-visits')?.scrollIntoView({ behavior: 'smooth' })} type="button"><FaHistory /> Previous Visits</button>
               <button className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-white px-3 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50" onClick={openEditPatient} type="button"><FaUserEdit /> Edit Patient</button>
               <button className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-white px-3 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50" onClick={openAddAllergy} type="button"><AddIcon /> Add Allergy</button>
             </div>
