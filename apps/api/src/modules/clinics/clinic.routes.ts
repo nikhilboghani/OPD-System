@@ -17,12 +17,14 @@ import {
   updateBranchSchema,
   updateClinicSchema,
 } from '@/modules/clinics/clinic.validation';
+import { idempotencyMiddleware } from '@/modules/sync/idempotency.middleware';
 import { UserRole } from '@/modules/users/user-role';
 import { validate } from '@/shared/middleware/validate.middleware';
 
 export const clinicRouter = Router();
 
 clinicRouter.use(authenticate);
+clinicRouter.use(idempotencyMiddleware);
 clinicRouter.use(requireRole(UserRole.SUPER_ADMIN));
 
 clinicRouter.get('/', listClinics);

@@ -1,7 +1,7 @@
 /* global caches, fetch, self, URL */
 
 const cacheName = 'opd-app-shell-v1';
-const appShellFiles = ['/', '/index.html'];
+const appShellFiles = ['/', '/index.html', '/manifest.webmanifest', '/icons/opd-icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

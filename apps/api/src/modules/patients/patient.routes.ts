@@ -22,11 +22,13 @@ import {
   updatePatientSchema,
 } from '@/modules/patients/patient.validation';
 import { UserRole } from '@/modules/users/user-role';
+import { idempotencyMiddleware } from '@/modules/sync/idempotency.middleware';
 import { validate } from '@/shared/middleware/validate.middleware';
 
 export const patientRouter = Router();
 
 patientRouter.use(authenticate);
+patientRouter.use(idempotencyMiddleware);
 patientRouter.use(requireRole(UserRole.ADMIN, UserRole.DOCTOR, UserRole.RECEPTIONIST));
 
 patientRouter.get('/', validate(patientSearchSchema), listPatients);

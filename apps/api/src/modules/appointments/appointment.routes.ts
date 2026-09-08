@@ -13,12 +13,14 @@ import {
   createAppointmentSchema,
   updateAppointmentSchema,
 } from '@/modules/appointments/appointment.validation';
+import { idempotencyMiddleware } from '@/modules/sync/idempotency.middleware';
 import { UserRole } from '@/modules/users/user-role';
 import { validate } from '@/shared/middleware/validate.middleware';
 
 export const appointmentRouter = Router();
 
 appointmentRouter.use(authenticate);
+appointmentRouter.use(idempotencyMiddleware);
 appointmentRouter.use(requireRole(UserRole.ADMIN, UserRole.DOCTOR, UserRole.RECEPTIONIST));
 
 appointmentRouter.get('/options', getAppointmentOptions);

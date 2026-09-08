@@ -1,6 +1,7 @@
 import { Router } from 'express';
 
 import { authenticate, requireRole } from '@/modules/auth/auth.middleware';
+import { idempotencyMiddleware } from '@/modules/sync/idempotency.middleware';
 import { UserRole } from '@/modules/users/user-role';
 import {
   completeVisit,
@@ -21,6 +22,7 @@ import { validate } from '@/shared/middleware/validate.middleware';
 export const visitRouter = Router();
 
 visitRouter.use(authenticate);
+visitRouter.use(idempotencyMiddleware);
 visitRouter.use(requireRole(UserRole.ADMIN, UserRole.DOCTOR));
 
 visitRouter.get('/patients/:patientId', validate(patientVisitParamsSchema), listPatientVisits);

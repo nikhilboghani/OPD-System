@@ -15,11 +15,13 @@ import {
   updateUserSchema,
   userIdParamsSchema,
 } from '@/modules/users/user.validation';
+import { idempotencyMiddleware } from '@/modules/sync/idempotency.middleware';
 import { validate } from '@/shared/middleware/validate.middleware';
 
 export const userRouter = Router();
 
 userRouter.use(authenticate);
+userRouter.use(idempotencyMiddleware);
 
 userRouter.get('/clinic-users', requireRole(UserRole.SUPER_ADMIN), listSystemClinicUsers);
 userRouter.get('/', requireRole(UserRole.ADMIN), listUsers);

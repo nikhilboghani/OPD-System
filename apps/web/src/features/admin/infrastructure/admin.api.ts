@@ -4,7 +4,8 @@ import axios from 'axios';
 import { useAuthStore } from '@/features/auth/application/auth.store';
 import type { CurrentUser } from '@/features/auth/domain/auth.types';
 import { httpClient } from '@/infrastructure/http/http-client';
-import { getOfflineCache, setOfflineCache } from '@/shared/offline/offline-cache';
+import type { OfflineEntityType } from '@/shared/offline/offline-db';
+import { getOfflineCache, getOfflineCacheAsync, setOfflineCache, setOfflineCacheAsync } from '@/shared/offline/offline-cache';
 import { useOfflineQueueStore } from '@/shared/offline/offline-queue.store';
 
 export type Clinic = {
@@ -112,8 +113,22 @@ const successResponse = <TData>(message: string, data: TData): ApiSuccessRespons
 
 const temporaryId = (prefix: string) => `${prefix}-offline-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-const queueRequest = (method: 'POST' | 'PUT', url: string, body: unknown, label: string) =>
-  useOfflineQueueStore.getState().enqueue({ method, url, body, label });
+const queueRequest = (
+  method: 'POST' | 'PUT' | 'DELETE',
+  url: string,
+  body: unknown,
+  label: string,
+  metadata?: {
+    entityType?: OfflineEntityType;
+    clientEntityId?: string;
+    relatedEntities?: Array<{
+      entityType: OfflineEntityType;
+      clientEntityId: string;
+      responseCollectionKey: string;
+      responseIndex: number;
+    }>;
+  },
+) => useOfflineQueueStore.getState().enqueue({ method, url, body, label, ...metadata });
 
 const readCachedClinics = () => getOfflineCache<ApiSuccessResponse<{ clinics: Clinic[] }>>(cacheKeys.clinics);
 
@@ -169,10 +184,10 @@ const createPendingUser = (input: CreateUserInput, clinicId?: string): CurrentUs
 const listWithCache = async <TData>(url: string, cacheKey: string): Promise<ApiSuccessResponse<TData>> => {
   try {
     const response = await httpClient.get<ApiSuccessResponse<TData>>(url, { headers: authHeaders() });
-    setOfflineCache(cacheKey, response);
+    await setOfflineCacheAsync(cacheKey, response);
     return response;
   } catch (error) {
-    const cached = getOfflineCache<ApiSuccessResponse<TData>>(cacheKey);
+    const cached = await getOfflineCacheAsync<ApiSuccessResponse<TData>>(cacheKey);
 
     if (cached && shouldUseOfflineFallback(error)) {
       return cached;
@@ -210,7 +225,16 @@ export const adminApi = {
         isActive: true,
       }));
 
-      queueRequest('POST', url, body, `Create clinic ${body.name}`);
+      queueRequest('POST', url, body, `Create clinic ${body.name}`, {
+        entityType: 'clinic',
+        clientEntityId: clinic.id,
+        relatedEntities: branches.map((branch, index) => ({
+          entityType: 'branch',
+          clientEntityId: branch.id,
+          responseCollectionKey: 'branches',
+          responseIndex: index,
+        })),
+      });
       setOfflineCache(
         cacheKeys.clinics,
         successResponse(readCachedClinics()?.message ?? 'Offline clinics', {
@@ -314,7 +338,7 @@ export const adminApi = {
 
     const createOfflineResponse = () => {
       const user = createPendingUser(body, clinicId);
-      queueRequest('POST', url, body, `Create user ${body.firstName} ${body.lastName}`);
+      queueRequest('POST', url, body, `Create user ${body.firstName} ${body.lastName}`, { entityType: 'user', clientEntityId: user.id });
       prependUserCache(cacheKeys.clinicUsers(clinicId), user);
       prependUserCache(cacheKeys.allClinicUsers(''), user);
       patchClinicsCache((clinics) =>
@@ -363,7 +387,7 @@ export const adminApi = {
       };
       const cachedDetail = getOfflineCache<ApiSuccessResponse<ClinicDetailData>>(cacheKeys.clinicDetail(clinicId));
 
-      queueRequest('POST', url, body, `Create branch ${body.name}`);
+      queueRequest('POST', url, body, `Create branch ${body.name}`, { entityType: 'branch', clientEntityId: branch.id });
       patchClinicsCache((clinics) =>
         clinics.map((clinic) =>
           clinic.id === clinicId ? { ...clinic, branchCount: (clinic.branchCount ?? 0) + 1 } : clinic,
@@ -450,7 +474,7 @@ export const clinicUserApi = {
 
     const createOfflineResponse = () => {
       const user = createPendingUser(body, useAuthStore.getState().currentUser?.clinicId);
-      queueRequest('POST', url, body, `Create user ${body.firstName} ${body.lastName}`);
+      queueRequest('POST', url, body, `Create user ${body.firstName} ${body.lastName}`, { entityType: 'user', clientEntityId: user.id });
       prependUserCache(cacheKeys.workspaceUsers(''), user);
 
       return successResponse('User saved offline and queued for sync', { user, defaultPassword: 'Will generate after sync' });

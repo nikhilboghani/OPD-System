@@ -163,7 +163,7 @@ export const VisitWorkspacePage = () => {
   const [form, setForm] = useState<VisitForm>(emptyForm);
   const [step, setStep] = useState<WorkspaceStep>('OBSERVATION');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [clinicalSearch, setClinicalSearch] = useState<Record<ClinicalSection, string>>({
+  const [clinicalSearch] = useState<Record<ClinicalSection, string>>({
     complaints: '',
     diagnoses: '',
     treatments: '',
@@ -337,7 +337,9 @@ export const VisitWorkspacePage = () => {
 
   const payload = (examinationOverride?: VisitForm['examination']): Partial<Visit> => {
     const examination = examinationOverride ?? form.examination;
-    const { chartSavedAt: _chartSavedAt, chartSavedBy: _chartSavedBy, ...examinationPayload } = examination;
+    const examinationPayload = { ...examination };
+    delete examinationPayload.chartSavedAt;
+    delete examinationPayload.chartSavedBy;
     const chartDrawing = examinationOverride?.chartDrawing ?? (isChartDirty || form.examination.chartDrawing || chartStrokes.length ? JSON.stringify(chartStrokes) : undefined);
 
     return {

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import axios from 'axios';
 
 import { authApi } from '../infrastructure/auth.api';
 import type { CurrentUser } from '../domain/auth.types';
@@ -14,6 +15,52 @@ type AuthState = {
   changePassword: (currentPassword: string, newPassword: string, confirmNewPassword: string) => Promise<void>;
 };
 
+const sessionStorageKey = 'opd.auth.session.v1';
+
+type CachedSession = {
+  accessToken: string;
+  currentUser: CurrentUser;
+  savedAt: string;
+};
+
+const readCachedSession = (): CachedSession | undefined => {
+  if (typeof window === 'undefined') {
+    return undefined;
+  }
+
+  const rawSession = window.localStorage.getItem(sessionStorageKey);
+
+  if (!rawSession) {
+    return undefined;
+  }
+
+  try {
+    return JSON.parse(rawSession) as CachedSession;
+  } catch {
+    window.localStorage.removeItem(sessionStorageKey);
+    return undefined;
+  }
+};
+
+const writeCachedSession = (session: CachedSession) => {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  window.localStorage.setItem(sessionStorageKey, JSON.stringify(session));
+};
+
+const clearCachedSession = () => {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  window.localStorage.removeItem(sessionStorageKey);
+};
+
+const isOfflineFallbackAllowed = (error: unknown) =>
+  (typeof navigator !== 'undefined' && !navigator.onLine) || (axios.isAxiosError(error) && !error.response);
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   accessToken: undefined,
   currentUser: undefined,
@@ -22,18 +69,41 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   initialize: async () => {
     try {
       const response = await authApi.refresh();
+      writeCachedSession({
+        accessToken: response.data.accessToken,
+        currentUser: response.data.user,
+        savedAt: new Date().toISOString(),
+      });
       set({
         accessToken: response.data.accessToken,
         currentUser: response.data.user,
         isAuthenticated: true,
         isInitializing: false,
       });
-    } catch {
+    } catch (error) {
+      const cachedSession = readCachedSession();
+
+      if (cachedSession && isOfflineFallbackAllowed(error)) {
+        set({
+          accessToken: cachedSession.accessToken,
+          currentUser: cachedSession.currentUser,
+          isAuthenticated: true,
+          isInitializing: false,
+        });
+        return;
+      }
+
+      clearCachedSession();
       set({ accessToken: undefined, currentUser: undefined, isAuthenticated: false, isInitializing: false });
     }
   },
   login: async (username, password) => {
     const response = await authApi.login({ username, password });
+    writeCachedSession({
+      accessToken: response.data.accessToken,
+      currentUser: response.data.user,
+      savedAt: new Date().toISOString(),
+    });
     set({ accessToken: response.data.accessToken, currentUser: response.data.user, isAuthenticated: true });
   },
   logout: async () => {
@@ -43,6 +113,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await authApi.logout(token).catch(() => undefined);
     }
 
+    clearCachedSession();
     set({ accessToken: undefined, currentUser: undefined, isAuthenticated: false });
   },
   changePassword: async (currentPassword, newPassword, confirmNewPassword) => {
@@ -53,6 +124,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
 
     await authApi.changePassword(token, { currentPassword, newPassword, confirmNewPassword });
+    clearCachedSession();
     set({ accessToken: undefined, currentUser: undefined, isAuthenticated: false });
   },
 }));

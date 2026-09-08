@@ -33,6 +33,7 @@ export const env = {
   port: parsedEnv.data.PORT,
   mongodbUri: parsedEnv.data.MONGODB_URI,
   corsOrigin: parsedEnv.data.CORS_ORIGIN,
+  corsOrigins: parsedEnv.data.CORS_ORIGIN.split(',').map((origin) => origin.trim()).filter(Boolean),
   logLevel: parsedEnv.data.LOG_LEVEL,
   accessTokenSecret: parsedEnv.data.ACCESS_TOKEN_SECRET,
   refreshTokenSecret: parsedEnv.data.REFRESH_TOKEN_SECRET,

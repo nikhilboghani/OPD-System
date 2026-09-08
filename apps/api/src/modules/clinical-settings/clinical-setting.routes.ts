@@ -14,11 +14,13 @@ import {
   settingTypeParamsSchema,
   updateClinicalSettingSchema,
 } from '@/modules/clinical-settings/clinical-setting.validation';
+import { idempotencyMiddleware } from '@/modules/sync/idempotency.middleware';
 import { validate } from '@/shared/middleware/validate.middleware';
 
 export const clinicalSettingRouter = Router();
 
 clinicalSettingRouter.use(authenticate);
+clinicalSettingRouter.use(idempotencyMiddleware);
 
 clinicalSettingRouter.post('/seed-defaults', seedDefaultClinicalSettings);
 clinicalSettingRouter.get('/:settingType', validate(settingTypeParamsSchema), listClinicalSettings);

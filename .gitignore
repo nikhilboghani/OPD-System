@@ -7,3 +7,7 @@ coverage
 npm-debug.log*
 *.log
 *.tsbuildinfo
+*.apk
+*.jks
+*.keystore
+apps/web/android/keystore.properties
