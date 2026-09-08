@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: opd-system-api
+    runtime: node
+    plan: free
+    region: singapore
+    branch: master
+    buildCommand: npm ci --include=dev && npm run build --workspace @proctology-opd/api
+    startCommand: npm run start --workspace @proctology-opd/api
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 24.14.1
+      - key: LOG_LEVEL
+        value: info
+      - key: MONGODB_URI
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: ACCESS_TOKEN_SECRET
+        generateValue: true
+      - key: REFRESH_TOKEN_SECRET
+        generateValue: true
+      - key: ACCESS_TOKEN_EXPIRES_IN_SECONDS
+        value: 900
+      - key: REFRESH_TOKEN_EXPIRES_IN_DAYS
+        value: 7
+      - key: SYSTEM_ADMIN_USERNAME
+        value: system.admin
+      - key: SYSTEM_ADMIN_PASSWORD
+        sync: false
+      - key: SYSTEM_ADMIN_FIRST_NAME
+        value: System
+      - key: SYSTEM_ADMIN_LAST_NAME
+        value: Admin
