@@ -29,10 +29,10 @@ export const SyncStatusBanner = () => {
         : `Offline mode. ${pendingCount} change${pendingCount === 1 ? '' : 's'} will sync when online.`;
 
   return (
-    <div className={`border-b px-4 py-2 text-sm font-medium sm:px-6 lg:px-8 ${tone}`}>
-      <div className="flex items-center gap-2">
-        <Icon className={isSyncing ? 'animate-pulse' : ''} aria-hidden="true" />
-        <span>{message}</span>
+    <div className={`border-b px-3 py-2 text-sm font-medium sm:px-6 lg:px-8 ${tone}`}>
+      <div className="flex min-w-0 items-start gap-2">
+        <Icon className={`mt-0.5 shrink-0 ${isSyncing ? 'animate-pulse' : ''}`} aria-hidden="true" />
+        <span className="min-w-0 break-words leading-5">{message}</span>
       </div>
     </div>
   );

@@ -34,9 +34,9 @@ export const PhoneInput = ({ value, required = false, placeholder = 'Mobile', on
   };
 
   return (
-    <div className="flex">
+    <div className="flex min-w-0">
       <select
-        className="w-24 rounded-l-md border border-r-0 border-slate-300 bg-slate-50 px-2 py-2 text-sm"
+        className="w-20 shrink-0 rounded-l-md border border-r-0 border-slate-300 bg-slate-50 px-2 py-2 text-sm sm:w-24"
         value={countryCode}
         onChange={(event) => update(event.target.value, number)}
       >
@@ -47,7 +47,7 @@ export const PhoneInput = ({ value, required = false, placeholder = 'Mobile', on
         ))}
       </select>
       <input
-        className="min-w-0 flex-1 rounded-r-md border border-slate-300 px-3 py-2"
+        className="w-0 min-w-0 flex-1 rounded-r-md border border-slate-300 px-3 py-2"
         inputMode="tel"
         maxLength={maxMobileDigits}
         minLength={6}

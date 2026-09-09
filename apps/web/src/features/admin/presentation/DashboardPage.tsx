@@ -82,7 +82,11 @@ export const DashboardPage = () => {
     user?.role === UserRole.SUPER_ADMIN
       ? [
           { label: 'Active Clinics', value: summary.activeClinics, color: '#059669' },
-          { label: 'Inactive Clinics', value: summary.clinics - summary.activeClinics, color: '#f59e0b' },
+          {
+            label: 'Inactive Clinics',
+            value: summary.clinics - summary.activeClinics,
+            color: '#f59e0b',
+          },
         ]
       : [
           { label: 'Active Users', value: summary.activeUsers, color: '#059669' },
@@ -158,21 +162,24 @@ export const DashboardPage = () => {
 
   return (
     <section>
-      <div>
-        <p className="text-sm text-slate-500">
+      <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+        <p className="text-xs font-semibold uppercase tracking-normal text-teal-700">Workspace</p>
+        <p className="mt-1 text-sm text-slate-500">
           Signed in as {user?.firstName} {user?.lastName} ({user?.role})
         </p>
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {summaryCards.map(({ Icon, helper, iconClass, label, value }) => (
-          <div className="bg-white p-4" key={label}>
+          <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm" key={label}>
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-sm text-slate-500">{label}</p>
-                <p className="mt-3 text-2xl font-semibold">{value}</p>
+                <p className="mt-2 text-xl font-semibold">{value}</p>
               </div>
-              <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${iconClass}`}>
+              <div
+                className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${iconClass}`}
+              >
                 <Icon />
               </div>
             </div>
@@ -182,33 +189,41 @@ export const DashboardPage = () => {
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <section className="bg-white p-4">
-          <h2 className="text-lg font-semibold">Users by Role</h2>
+        <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+          <h2 className="text-base font-semibold">Users by Role</h2>
           <div className="mt-4">
             <DonutChart data={userRoleData} totalLabel="users" />
           </div>
         </section>
 
-        <section className="bg-white p-4">
-          <h2 className="text-lg font-semibold">
+        <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+          <h2 className="text-base font-semibold">
             {user?.role === UserRole.SUPER_ADMIN ? 'Clinic Status' : 'User Status'}
           </h2>
           <div className="mt-4">
-            <DonutChart data={statusData} totalLabel={user?.role === UserRole.SUPER_ADMIN ? 'clinics' : 'users'} />
+            <DonutChart
+              data={statusData}
+              totalLabel={user?.role === UserRole.SUPER_ADMIN ? 'clinics' : 'users'}
+            />
           </div>
         </section>
       </div>
 
       {user?.role === UserRole.SUPER_ADMIN ? (
-        <section className="mt-4 bg-white p-4">
+        <section className="mt-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold">Clinic Volume</h2>
-              <p className="mt-1 text-sm text-slate-500">Top clinics by branch and user count</p>
+              <h2 className="text-base font-semibold">Clinic Volume</h2>
             </div>
           </div>
           <div className="mt-4">
-            <ColumnChart data={clinicVolumeData.length > 0 ? clinicVolumeData : [{ label: 'No Data', value: 0, color: '#94a3b8' }]} />
+            <ColumnChart
+              data={
+                clinicVolumeData.length > 0
+                  ? clinicVolumeData
+                  : [{ label: 'No Data', value: 0, color: '#94a3b8' }]
+              }
+            />
           </div>
         </section>
       ) : null}

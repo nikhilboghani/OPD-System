@@ -60,3 +60,15 @@ export const setOfflineCacheAsync = async <TValue>(key: string, value: TValue) =
 
   await offlineDb.putCacheEntry({ key, value, updatedAt: new Date().toISOString() });
 };
+
+export const getOfflineCacheKeys = (prefix: string) => {
+  if (!isStorageAvailable()) {
+    return [];
+  }
+
+  const fullPrefix = `${cachePrefix}${prefix}`;
+
+  return Object.keys(window.localStorage)
+    .filter((key) => key.startsWith(fullPrefix))
+    .map((key) => key.slice(cachePrefix.length));
+};

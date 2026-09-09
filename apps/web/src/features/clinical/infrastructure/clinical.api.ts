@@ -4,7 +4,13 @@ import axios from 'axios';
 import { useAuthStore } from '@/features/auth/application/auth.store';
 import { httpClient } from '@/infrastructure/http/http-client';
 import type { OfflineEntityType } from '@/shared/offline/offline-db';
-import { getOfflineCache, getOfflineCacheAsync, setOfflineCache, setOfflineCacheAsync } from '@/shared/offline/offline-cache';
+import {
+  getOfflineCache,
+  getOfflineCacheAsync,
+  getOfflineCacheKeys,
+  setOfflineCache,
+  setOfflineCacheAsync,
+} from '@/shared/offline/offline-cache';
 import { useOfflineQueueStore } from '@/shared/offline/offline-queue.store';
 
 const authHeaders = (): Record<string, string> => {
@@ -46,7 +52,11 @@ const queueRequest = (
   metadata?: { entityType?: OfflineEntityType; clientEntityId?: string },
 ) => useOfflineQueueStore.getState().enqueue({ method, url, body, label, ...metadata });
 
-const listWithCache = async <TData>(url: string, cacheKey: string): Promise<ApiSuccessResponse<TData>> => {
+const listWithCache = async <TData>(
+  url: string,
+  cacheKey: string,
+  fallbackData?: TData,
+): Promise<ApiSuccessResponse<TData>> => {
   try {
     const response = await httpClient.get<ApiSuccessResponse<TData>>(url, { headers: authHeaders() });
     await setOfflineCacheAsync(cacheKey, response);
@@ -58,34 +68,45 @@ const listWithCache = async <TData>(url: string, cacheKey: string): Promise<ApiS
       return cached;
     }
 
+    if (fallbackData !== undefined && shouldUseOfflineFallback(error)) {
+      return successResponse('Offline data not loaded yet', fallbackData);
+    }
+
     throw error;
   }
 };
 
 const patchPatientsCache = (patcher: (patients: Patient[]) => Patient[]) => {
-  const cachedPatients = getOfflineCache<ApiSuccessResponse<{ patients: Patient[] }>>(cacheKeys.patients(''));
+  const keys = new Set([cacheKeys.patients(''), ...getOfflineCacheKeys('patients.')]);
 
-  if (!cachedPatients) {
-    return;
-  }
+  keys.forEach((key) => {
+    const cachedPatients = getOfflineCache<ApiSuccessResponse<{ patients: Patient[] }>>(key);
 
-  setOfflineCache(cacheKeys.patients(''), {
-    ...cachedPatients,
-    data: { patients: patcher(cachedPatients.data.patients) },
+    if (!cachedPatients) {
+      return;
+    }
+
+    setOfflineCache(key, {
+      ...cachedPatients,
+      data: { patients: patcher(cachedPatients.data.patients) },
+    });
   });
 };
 
 const patchAppointmentsCache = (filters: AppointmentFilters, patcher: (appointments: Appointment[]) => Appointment[]) => {
-  const key = cacheKeys.appointments(filters);
-  const cachedAppointments = getOfflineCache<ApiSuccessResponse<{ appointments: Appointment[] }>>(key);
+  const keys = new Set([cacheKeys.appointments(filters), ...getOfflineCacheKeys('appointments.')]);
 
-  if (!cachedAppointments) {
-    return;
-  }
+  keys.forEach((key) => {
+    const cachedAppointments = getOfflineCache<ApiSuccessResponse<{ appointments: Appointment[] }>>(key);
 
-  setOfflineCache(key, {
-    ...cachedAppointments,
-    data: { appointments: patcher(cachedAppointments.data.appointments) },
+    if (!cachedAppointments) {
+      return;
+    }
+
+    setOfflineCache(key, {
+      ...cachedAppointments,
+      data: { appointments: patcher(cachedAppointments.data.appointments) },
+    });
   });
 };
 
@@ -351,6 +372,7 @@ export const clinicalSettingsApi = {
     listWithCache<{ settings: ClinicalSetting[] }>(
       `/clinical-settings/${type}?search=${encodeURIComponent(search)}&activeOnly=${activeOnly}`,
       cacheKeys.clinicalSettings(type, search, activeOnly),
+      { settings: [] },
     ),
   create: async (type: SettingType, input: Partial<ClinicalSetting>) => {
     const url = `/clinical-settings/${type}`;
@@ -507,7 +529,11 @@ export const clinicalSettingsApi = {
 
 export const patientsApi = {
   list: (search = '') =>
-    listWithCache<{ patients: Patient[] }>(`/patients?search=${encodeURIComponent(search)}`, cacheKeys.patients(search)),
+    listWithCache<{ patients: Patient[] }>(
+      `/patients?search=${encodeURIComponent(search)}`,
+      cacheKeys.patients(search),
+      { patients: [] },
+    ),
   create: async (input: CreatePatientInput) => {
     const url = '/patients';
 
@@ -815,7 +841,11 @@ export const patientsApi = {
 
 export const appointmentsApi = {
   options: () =>
-    listWithCache<AppointmentOptions>('/appointments/options', cacheKeys.appointmentOptions),
+    listWithCache<AppointmentOptions>(
+      '/appointments/options',
+      cacheKeys.appointmentOptions,
+      { branches: [], doctors: [], patients: [] },
+    ),
   list: (filters: AppointmentFilters) => {
     const params = new URLSearchParams();
     Object.entries(filters).forEach(([key, value]) => {
@@ -823,7 +853,11 @@ export const appointmentsApi = {
         params.set(key, value);
       }
     });
-    return listWithCache<{ appointments: Appointment[] }>(`/appointments?${params.toString()}`, cacheKeys.appointments(filters));
+    return listWithCache<{ appointments: Appointment[] }>(
+      `/appointments?${params.toString()}`,
+      cacheKeys.appointments(filters),
+      { appointments: [] },
+    );
   },
   create: async (input: Omit<Appointment, 'id' | 'status'>) => {
     const url = '/appointments';
@@ -910,7 +944,11 @@ export const appointmentsApi = {
 
 export const visitsApi = {
   listByPatient: (patientId: string) =>
-    listWithCache<{ visits: Visit[] }>(`/visits/patients/${patientId}`, cacheKeys.patientVisits(patientId)),
+    listWithCache<{ visits: Visit[] }>(
+      `/visits/patients/${patientId}`,
+      cacheKeys.patientVisits(patientId),
+      { visits: [] },
+    ),
   create: async (input: {
     patientId: string;
     branchId: string;
@@ -1060,7 +1098,11 @@ export const visitsApi = {
 
 export const billingApi = {
   listByPatient: (patientId: string) =>
-    listWithCache<{ bills: Bill[]; summary: BillingSummary }>(`/billing/patients/${patientId}`, cacheKeys.patientBilling(patientId)),
+    listWithCache<{ bills: Bill[]; summary: BillingSummary }>(
+      `/billing/patients/${patientId}`,
+      cacheKeys.patientBilling(patientId),
+      { bills: [], summary: { total: 0, paid: 0, due: 0, credit: 0 } },
+    ),
   create: async (input: { patientId: string; visitId: string; items: Array<{ label: string; amount: number }>; discount: number; payments: Array<{ amount: number; method: string; note?: string }>; notes?: string }) => {
     const url = '/billing';
 
@@ -1124,25 +1166,51 @@ export const billingApi = {
     const url = `/billing/${billId}/payments`;
 
     const createOfflineResponse = () => {
+      const cacheKey = getOfflineCacheKeys('billing.patient.').find((key) => {
+        const cached = getOfflineCache<ApiSuccessResponse<{ bills: Bill[]; summary: BillingSummary }>>(key);
+        return cached?.data.bills.some((bill) => bill.id === billId);
+      });
+      const cached = cacheKey
+        ? getOfflineCache<ApiSuccessResponse<{ bills: Bill[]; summary: BillingSummary }>>(cacheKey)
+        : undefined;
+      const existingBill = cached?.data.bills.find((bill) => bill.id === billId);
+      const paid = (existingBill?.paid ?? 0) + input.amount;
+      const total = existingBill?.total ?? input.amount;
+      const bill: Bill = {
+        id: billId,
+        patientId: existingBill?.patientId ?? '',
+        visitId: existingBill?.visitId ?? '',
+        invoiceNumber: existingBill?.invoiceNumber ?? 'Pending sync',
+        items: existingBill?.items ?? [],
+        subtotal: existingBill?.subtotal ?? total,
+        discount: existingBill?.discount ?? 0,
+        total,
+        paid,
+        due: Math.max(total - paid, 0),
+        credit: Math.max(paid - total, 0),
+        payments: [...(existingBill?.payments ?? []), { ...input, receivedAt: new Date().toISOString() }],
+        notes: existingBill?.notes,
+        createdAt: existingBill?.createdAt ?? new Date().toISOString(),
+      };
+
       queueRequest('POST', url, input, 'Record payment');
 
-      return successResponse('Payment saved offline and queued for sync', {
-        bill: {
-          id: billId,
-          patientId: '',
-          visitId: '',
-          invoiceNumber: 'Pending sync',
-          items: [],
-          subtotal: 0,
-          discount: 0,
-          total: 0,
-          paid: input.amount,
-          due: 0,
-          credit: 0,
-          payments: [{ ...input, receivedAt: new Date().toISOString() }],
-          createdAt: new Date().toISOString(),
-        },
-      });
+      if (cached && cacheKey) {
+        const bills = cached.data.bills.map((item) => (item.id === billId ? bill : item));
+        const summary = bills.reduce<BillingSummary>(
+          (totals, item) => ({
+            total: totals.total + item.total,
+            paid: totals.paid + item.paid,
+            due: totals.due + item.due,
+            credit: totals.credit + item.credit,
+          }),
+          { total: 0, paid: 0, due: 0, credit: 0 },
+        );
+
+        setOfflineCache(cacheKey, successResponse('Offline billing', { bills, summary }));
+      }
+
+      return successResponse('Payment saved offline and queued for sync', { bill });
     };
 
     if (isOfflineMode()) {

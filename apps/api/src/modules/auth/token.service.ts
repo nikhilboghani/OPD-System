@@ -87,7 +87,7 @@ export const getCookieValue = (cookieHeader: string | undefined, name: string) =
 export const refreshCookieOptions = {
   httpOnly: true,
   secure: env.isProduction,
-  sameSite: env.isProduction ? 'strict' : 'lax',
+  sameSite: env.isProduction ? 'none' : 'lax',
   path: '/api/v1/auth',
   maxAge: env.refreshTokenExpiresInDays * 24 * 60 * 60 * 1000,
 } as const;

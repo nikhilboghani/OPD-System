@@ -44,8 +44,8 @@ export const AppRouter = () => (
         <Route path="appointments" element={<AppointmentsPage />} />
         <Route path="visits/:visitId" element={<ProtectedRoute roles={[UserRole.ADMIN, UserRole.DOCTOR]} />}>
           <Route index element={<VisitWorkspacePage />} />
-          <Route path="prescription" element={<PrescriptionPage />} />
         </Route>
+        <Route path="visits/:visitId/prescription" element={<PrescriptionPage />} />
         <Route path="clinical-settings" element={<ClinicalSettingsPage />} />
         <Route path="users" element={<ProtectedRoute roles={[UserRole.ADMIN]} />}>
           <Route index element={<UsersPage />} />

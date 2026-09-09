@@ -109,4 +109,6 @@ export const offlineDb = {
     runStore<IDBValidKey>(cacheStore, 'readwrite', (store) => store.put(entry)),
   getCacheEntry: <TValue>(key: string) =>
     runStore<OfflineCacheEntry<TValue> | undefined>(cacheStore, 'readonly', (store) => store.get(key)),
+  getCacheEntries: <TValue>() =>
+    runStore<OfflineCacheEntry<TValue>[]>(cacheStore, 'readonly', (store) => store.getAll()),
 };

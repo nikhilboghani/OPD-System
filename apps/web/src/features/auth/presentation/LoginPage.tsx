@@ -65,7 +65,7 @@ export const LoginPage = () => {
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-950">
-      <section className="mx-auto grid min-h-screen w-full max-w-6xl items-center gap-8 px-4 py-8 sm:px-6 md:grid-cols-[0.95fr_1.05fr] lg:grid-cols-[1.05fr_0.95fr] lg:px-8">
+      <section className="mx-auto grid min-h-screen w-full max-w-6xl items-center gap-8 px-4 pb-8 pt-[calc(2rem+env(safe-area-inset-top))] sm:px-6 md:grid-cols-[0.95fr_1.05fr] lg:grid-cols-[1.05fr_0.95fr] lg:px-8">
         <div className="hidden md:block">
           <div className="max-w-xl">
             <div className="inline-flex items-center gap-3 rounded-full bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-800">
@@ -81,12 +81,12 @@ export const LoginPage = () => {
           </div>
         </div>
 
-        <form className="mx-auto w-full max-w-md bg-white p-5 sm:p-6" noValidate onSubmit={handleSubmit}>
-          <div className="flex items-center gap-3">
+        <form className="mx-auto w-full max-w-md rounded-lg border border-slate-200 bg-white p-5 shadow-sm sm:p-6" noValidate onSubmit={handleSubmit}>
+          <div className="flex flex-col items-center text-center sm:flex-row sm:text-left">
             <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-teal-700 text-sm font-bold text-white">
               OPD
             </div>
-            <div>
+            <div className="mt-3 sm:ml-3 sm:mt-0">
               <p className="text-xl font-semibold">Sign In</p>
               <p className="mt-1 text-sm text-slate-500">Access your OPD workspace</p>
             </div>
@@ -97,7 +97,7 @@ export const LoginPage = () => {
             <RequiredMark />
             <input
               autoComplete="username"
-              className="mt-2 w-full rounded-md border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+              className="mt-2 w-full rounded-md border border-slate-300 px-3 py-3 text-sm outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
               value={username}
               onChange={(event) => {
                 clearFieldError('username');
@@ -113,7 +113,7 @@ export const LoginPage = () => {
             <RequiredMark />
             <input
               autoComplete="current-password"
-              className="mt-2 w-full rounded-md border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+              className="mt-2 w-full rounded-md border border-slate-300 px-3 py-3 text-sm outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
               type="password"
               value={password}
               onChange={(event) => {
@@ -125,7 +125,7 @@ export const LoginPage = () => {
             <FieldError message={fieldErrors.password} />
           </label>
 
-          <button className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-md bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60" disabled={isSubmitting} type="submit">
+          <button className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-md bg-teal-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60" disabled={isSubmitting} type="submit">
             {isSubmitting ? 'Signing in' : 'Login'}
             <FaArrowRight aria-hidden="true" className="h-4 w-4" />
           </button>

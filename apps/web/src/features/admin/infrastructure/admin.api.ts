@@ -181,7 +181,11 @@ const createPendingUser = (input: CreateUserInput, clinicId?: string): CurrentUs
   isActive: true,
 });
 
-const listWithCache = async <TData>(url: string, cacheKey: string): Promise<ApiSuccessResponse<TData>> => {
+const listWithCache = async <TData>(
+  url: string,
+  cacheKey: string,
+  fallbackData?: TData,
+): Promise<ApiSuccessResponse<TData>> => {
   try {
     const response = await httpClient.get<ApiSuccessResponse<TData>>(url, { headers: authHeaders() });
     await setOfflineCacheAsync(cacheKey, response);
@@ -193,13 +197,17 @@ const listWithCache = async <TData>(url: string, cacheKey: string): Promise<ApiS
       return cached;
     }
 
+    if (fallbackData !== undefined && shouldUseOfflineFallback(error)) {
+      return successResponse('Offline data not loaded yet', fallbackData);
+    }
+
     throw error;
   }
 };
 
 export const adminApi = {
   listClinics: () =>
-    listWithCache<{ clinics: Clinic[] }>('/clinics', cacheKeys.clinics),
+    listWithCache<{ clinics: Clinic[] }>('/clinics', cacheKeys.clinics, { clinics: [] }),
   createClinic: async (input: CreateClinicInput) => {
     const body = normalizeClinicInput(input);
     const url = '/clinics';
@@ -326,11 +334,12 @@ export const adminApi = {
     }
   },
   listClinicUsers: (clinicId: string) =>
-    listWithCache<UsersData>(`/users/clinics/${clinicId}/users`, cacheKeys.clinicUsers(clinicId)),
+    listWithCache<UsersData>(`/users/clinics/${clinicId}/users`, cacheKeys.clinicUsers(clinicId), { users: [] }),
   listAllClinicUsers: (search = '') =>
     listWithCache<UsersData>(
       `/users/clinic-users?search=${encodeURIComponent(search)}`,
       cacheKeys.allClinicUsers(search),
+      { users: [] },
     ),
   createClinicUser: async (clinicId: string, input: CreateUserInput) => {
     const body = normalizeUserInput(input);
@@ -467,7 +476,7 @@ export const adminApi = {
 
 export const clinicUserApi = {
   list: (search = '') =>
-    listWithCache<UsersData>(`/users?search=${encodeURIComponent(search)}`, cacheKeys.workspaceUsers(search)),
+    listWithCache<UsersData>(`/users?search=${encodeURIComponent(search)}`, cacheKeys.workspaceUsers(search), { users: [] }),
   create: async (input: CreateUserInput) => {
     const body = normalizeUserInput(input);
     const url = '/users';

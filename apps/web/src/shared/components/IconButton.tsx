@@ -10,10 +10,17 @@ import {
   FaHospital,
   FaCalendarAlt,
   FaCog,
+  FaChevronLeft,
+  FaChevronRight,
   FaNotesMedical,
   FaLock,
   FaBars,
   FaPlus,
+  FaPrint,
+  FaRedo,
+  FaSave,
+  FaSearch,
+  FaSignOutAlt,
   FaTimes,
   FaTrash,
   FaUserInjured,
@@ -38,7 +45,7 @@ const toneClasses = {
 export const IconButton = ({ children, label, onClick, tone = 'neutral' }: IconButtonProps) => (
   <button
     aria-label={label}
-    className={`grid h-8 w-8 place-items-center rounded-md text-sm ${toneClasses[tone]}`}
+    className={`grid h-9 w-9 shrink-0 place-items-center rounded-md text-sm sm:h-8 sm:w-8 ${toneClasses[tone]}`}
     onClick={onClick}
     title={label}
     type="button"
@@ -58,6 +65,13 @@ export const DeleteIcon = makeIcon(FaTrash);
 export const AddIcon = makeIcon(FaPlus);
 export const CloseIcon = makeIcon(FaTimes);
 export const MenuIcon = makeIcon(FaBars, 'h-5 w-5');
+export const SearchIcon = makeIcon(FaSearch);
+export const SaveIcon = makeIcon(FaSave);
+export const RefreshIcon = makeIcon(FaRedo);
+export const PrintIcon = makeIcon(FaPrint);
+export const PreviousIcon = makeIcon(FaChevronLeft);
+export const NextIcon = makeIcon(FaChevronRight);
+export const LogoutIcon = makeIcon(FaSignOutAlt);
 
 export const DashboardIcon = makeIcon(FaChartPie, 'h-5 w-5');
 export const ClinicIcon = makeIcon(FaHospital, 'h-5 w-5');

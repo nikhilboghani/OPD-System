@@ -58,6 +58,16 @@ const clearCachedSession = () => {
   window.localStorage.removeItem(sessionStorageKey);
 };
 
+const cachedSessionState = (session: CachedSession) => {
+  writeCachedSession({ ...session, savedAt: new Date().toISOString() });
+  return {
+    accessToken: session.accessToken,
+    currentUser: session.currentUser,
+    isAuthenticated: true,
+    isInitializing: false,
+  };
+};
+
 const isOfflineFallbackAllowed = (error: unknown) =>
   (typeof navigator !== 'undefined' && !navigator.onLine) || (axios.isAxiosError(error) && !error.response);
 
@@ -84,13 +94,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const cachedSession = readCachedSession();
 
       if (cachedSession && isOfflineFallbackAllowed(error)) {
-        set({
-          accessToken: cachedSession.accessToken,
-          currentUser: cachedSession.currentUser,
-          isAuthenticated: true,
-          isInitializing: false,
-        });
+        set(cachedSessionState(cachedSession));
         return;
+      }
+
+      if (cachedSession) {
+        try {
+          const response = await authApi.me(cachedSession.accessToken);
+          set(cachedSessionState({ ...cachedSession, currentUser: response.data.user }));
+          return;
+        } catch {
+          // Cached access tokens are only trusted after the API confirms them.
+        }
       }
 
       clearCachedSession();

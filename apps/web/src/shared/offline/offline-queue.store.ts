@@ -188,21 +188,23 @@ const saveIdMap = async (clientId: string, serverId: string, entityType: Offline
 };
 
 const persistQueueItem = (item: OfflineQueueItem) => {
+  persistQueue([...readQueue().filter((queuedItem) => queuedItem.id !== item.id), item]);
+
   if (!offlineDb.isAvailable()) {
-    persistQueue([...readQueue().filter((queuedItem) => queuedItem.id !== item.id), item]);
     return;
   }
 
-  void offlineDb.putQueueItem(item);
+  void offlineDb.putQueueItem(item).catch(() => undefined);
 };
 
 const deletePersistedQueueItem = (id: string) => {
+  persistQueue(readQueue().filter((item) => item.id !== id));
+
   if (!offlineDb.isAvailable()) {
-    persistQueue(readQueue().filter((item) => item.id !== id));
     return;
   }
 
-  void offlineDb.deleteQueueItem(id);
+  void offlineDb.deleteQueueItem(id).catch(() => undefined);
 };
 
 export const useOfflineQueueStore = create<OfflineQueueState>((set, get) => ({

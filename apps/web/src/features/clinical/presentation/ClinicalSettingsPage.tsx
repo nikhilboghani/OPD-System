@@ -3,15 +3,21 @@ import { z } from 'zod';
 
 import { AddIcon, DeleteIcon, EditIcon, IconButton } from '@/shared/components/IconButton';
 import { FieldError } from '@/shared/components/FieldError';
+import { Loader, PageLoader } from '@/shared/components/Loader';
 import { Modal } from '@/shared/components/Modal';
 import { Pagination } from '@/shared/components/Pagination';
+import { PullToRefresh } from '@/shared/components/PullToRefresh';
 import { RequiredMark } from '@/shared/components/RequiredMark';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { useToastStore } from '@/shared/components/toast.store';
 import { getApiErrorMessage } from '@/shared/utils/api-error';
 import { getZodFieldErrors, type FieldErrors } from '@/shared/utils/form-validation';
 
-import { clinicalSettingsApi, type ClinicalSetting, type SettingType } from '../infrastructure/clinical.api';
+import {
+  clinicalSettingsApi,
+  type ClinicalSetting,
+  type SettingType,
+} from '../infrastructure/clinical.api';
 
 const settingTabs: Array<{ type: SettingType; label: string; primaryLabel: string }> = [
   { type: 'COMPLAINT', label: 'Complaints', primaryLabel: 'Name' },
@@ -82,6 +88,7 @@ export const ClinicalSettingsPage = () => {
   const [selectedSetting, setSelectedSetting] = useState<ClinicalSetting>();
   const [form, setForm] = useState<SettingForm>(baseForm);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [isLoading, setIsLoading] = useState(true);
   const showSuccess = useToastStore((state) => state.success);
   const showError = useToastStore((state) => state.error);
   const canManageSettings = true;
@@ -96,11 +103,14 @@ export const ClinicalSettingsPage = () => {
   );
 
   const load = useCallback(async () => {
+    setIsLoading(true);
     try {
       const response = await clinicalSettingsApi.list(activeType, search, false);
       setSettings(response.data.settings);
     } catch (error) {
       showError(getApiErrorMessage(error, 'Unable to load clinical settings.'));
+    } finally {
+      setIsLoading(false);
     }
   }, [activeType, search, showError]);
 
@@ -127,6 +137,10 @@ export const ClinicalSettingsPage = () => {
     setFieldErrors({});
     setModal('ADD');
   };
+
+  if (isLoading && settings.length === 0) {
+    return <PageLoader label="Loading settings" />;
+  }
 
   const openEdit = (setting: ClinicalSetting) => {
     setSelectedSetting(setting);
@@ -191,10 +205,20 @@ export const ClinicalSettingsPage = () => {
 
     try {
       if (modal === 'EDIT' && selectedSetting) {
-        await clinicalSettingsApi.update(activeType, selectedSetting.id, payload());
+        const response = await clinicalSettingsApi.update(
+          activeType,
+          selectedSetting.id,
+          payload(),
+        );
+        setSettings((current) =>
+          current.map((setting) =>
+            setting.id === selectedSetting.id ? response.data.setting : setting,
+          ),
+        );
         showSuccess('Clinical setting updated successfully');
       } else {
-        await clinicalSettingsApi.create(activeType, payload());
+        const response = await clinicalSettingsApi.create(activeType, payload());
+        setSettings((current) => [response.data.setting, ...current]);
         showSuccess('Clinical setting created successfully');
       }
 
@@ -208,7 +232,9 @@ export const ClinicalSettingsPage = () => {
   const seedDefaults = async () => {
     try {
       const response = await clinicalSettingsApi.seedDefaults();
-      showSuccess(`Defaults applied: ${response.data.created} created, ${response.data.restored} restored`);
+      showSuccess(
+        `Defaults applied: ${response.data.created} created, ${response.data.restored} restored`,
+      );
       await load();
     } catch (error) {
       showError(getApiErrorMessage(error, 'Unable to seed default clinical settings.'));
@@ -224,6 +250,7 @@ export const ClinicalSettingsPage = () => {
 
     try {
       await clinicalSettingsApi.delete(activeType, setting.id);
+      setSettings((current) => current.filter((item) => item.id !== setting.id));
       showSuccess('Clinical setting deleted successfully');
       await load();
     } catch (error) {
@@ -232,26 +259,46 @@ export const ClinicalSettingsPage = () => {
   };
 
   return (
-    <section>
+    <PullToRefresh onRefresh={load}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-500">Manage clinic-specific masters used during consultations.</p>
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold text-slate-950 md:hidden">Clinical Settings</h2>
+        </div>
         {canManageSettings ? (
-          <div className="flex flex-wrap gap-2">
-            <button className="inline-flex h-9 items-center gap-2 rounded-md border border-teal-200 px-3 text-sm font-semibold text-teal-700 hover:bg-teal-50" onClick={seedDefaults} type="button">
-              <AddIcon /> Seed Defaults
+          <div className="flex gap-2">
+            <button
+              aria-label="Seed defaults"
+              className="inline-flex h-10 items-center gap-1.5 rounded-md border border-teal-200 px-2.5 text-xs font-semibold text-teal-700 hover:bg-teal-50 sm:gap-2 sm:px-3 sm:text-sm"
+              onClick={seedDefaults}
+              title="Seed defaults"
+              type="button"
+            >
+              <AddIcon /> <span>Defaults</span>
             </button>
-            <button className="inline-flex h-9 items-center gap-2 rounded-md bg-teal-700 px-3 text-sm font-semibold text-white hover:bg-teal-800" onClick={openAdd} type="button">
-              <AddIcon /> Add {activeTab.primaryLabel}
+            <button
+              aria-label={`Add ${activeTab.primaryLabel}`}
+              className="inline-flex h-10 items-center gap-1.5 rounded-md bg-teal-700 px-2.5 text-xs font-semibold text-white hover:bg-teal-800 sm:gap-2 sm:px-3 sm:text-sm"
+              onClick={openAdd}
+              title={`Add ${activeTab.primaryLabel}`}
+              type="button"
+            >
+              <AddIcon /> <span>Add</span>
             </button>
           </div>
         ) : null}
       </div>
+      {isLoading ? (
+        <div className="mt-3 inline-flex items-center gap-2 rounded-md border border-teal-100 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-800">
+          <Loader className="size-4" label="Refreshing settings" />
+          Refreshing settings
+        </div>
+      ) : null}
 
-      <div className="mt-4 overflow-x-auto">
-        <div className="flex min-w-max gap-2">
+      <div className="-mx-3 mt-4 overflow-x-auto px-3">
+        <div className="flex min-w-max gap-2 pb-1">
           {settingTabs.map((tab) => (
             <button
-              className={`h-9 rounded-md border px-3 text-sm font-semibold ${tab.type === activeType ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-200 bg-white text-slate-600'}`}
+              className={`h-9 rounded-full border px-4 text-sm font-semibold ${tab.type === activeType ? 'border-teal-700 bg-teal-700 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600'}`}
               key={tab.type}
               onClick={() => setActiveType(tab.type)}
               type="button"
@@ -262,9 +309,69 @@ export const ClinicalSettingsPage = () => {
         </div>
       </div>
 
-      <div className="mt-3 bg-white p-3">
-        <input className="h-10 w-full rounded-md border border-slate-300 px-3 text-sm" placeholder={`Search ${activeTab.label.toLowerCase()}...`} value={search} onChange={(event) => setSearch(event.target.value)} />
-        <div className="mt-3 overflow-x-auto border-y border-slate-200">
+      <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
+        <input
+          className="h-10 w-full rounded-md border border-slate-300 px-3 text-sm"
+          placeholder={`Search ${activeTab.label.toLowerCase()}...`}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        <div className="mt-3 grid gap-2 md:hidden">
+          {paginatedSettings.map((setting, index) => (
+            <article
+              className="min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white px-3 py-2.5 shadow-sm"
+              key={setting.id}
+            >
+              <div className="min-w-0">
+                <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-2">
+                  <span className="mt-0.5 shrink-0 text-xs font-semibold text-slate-400">
+                    {(currentPage - 1) * pageSize + index + 1}.
+                  </span>
+                  <div className="min-w-0">
+                    <h2 className="break-words text-sm font-semibold leading-5 text-slate-950">
+                      {settingTitle(setting)}
+                    </h2>
+                    <p className="mt-0.5 break-words text-xs leading-4 text-slate-500">
+                      {setting.description ??
+                        setting.category ??
+                        setting.genericName ??
+                        activeTab.primaryLabel}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-2 flex min-w-0 items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                  <StatusBadge tone={setting.isActive ? 'success' : 'warning'}>
+                    {setting.isActive ? 'Active' : 'Inactive'}
+                  </StatusBadge>
+                  {canManageSettings ? (
+                    <div className="flex shrink-0 items-center gap-1">
+                      <IconButton
+                        label="Edit setting"
+                        onClick={() => openEdit(setting)}
+                        tone="primary"
+                      >
+                        <EditIcon />
+                      </IconButton>
+                      <IconButton
+                        label="Delete setting"
+                        onClick={() => deleteSetting(setting)}
+                        tone="danger"
+                      >
+                        <DeleteIcon />
+                      </IconButton>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            </article>
+          ))}
+          {!settings.length ? (
+            <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+              No {activeTab.label.toLowerCase()} found.
+            </div>
+          ) : null}
+        </div>
+        <div className="mt-3 hidden overflow-x-auto border-y border-slate-200 md:block">
           <table className="w-full min-w-[720px] text-left text-[13px]">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
               <tr>
@@ -278,17 +385,35 @@ export const ClinicalSettingsPage = () => {
             <tbody>
               {paginatedSettings.map((setting, index) => (
                 <tr className="border-t border-slate-100 hover:bg-slate-50/70" key={setting.id}>
-                  <td className="px-3 py-2.5 font-medium text-slate-500">{(currentPage - 1) * pageSize + index + 1}</td>
+                  <td className="px-3 py-2.5 font-medium text-slate-500">
+                    {(currentPage - 1) * pageSize + index + 1}
+                  </td>
                   <td className="px-3 py-2.5 font-semibold">{settingTitle(setting)}</td>
-                  <td className="px-3 py-2.5 text-slate-600">{setting.description ?? setting.category ?? setting.genericName ?? '-'}</td>
+                  <td className="px-3 py-2.5 text-slate-600">
+                    {setting.description ?? setting.category ?? setting.genericName ?? '-'}
+                  </td>
                   <td className="px-3 py-2.5">
-                    <StatusBadge tone={setting.isActive ? 'success' : 'warning'}>{setting.isActive ? 'Active' : 'Inactive'}</StatusBadge>
+                    <StatusBadge tone={setting.isActive ? 'success' : 'warning'}>
+                      {setting.isActive ? 'Active' : 'Inactive'}
+                    </StatusBadge>
                   </td>
                   {canManageSettings ? (
                     <td className="px-3 py-2.5">
                       <div className="flex items-center gap-1.5">
-                        <IconButton label="Edit setting" onClick={() => openEdit(setting)} tone="primary"><EditIcon /></IconButton>
-                        <IconButton label="Delete setting" onClick={() => deleteSetting(setting)} tone="danger"><DeleteIcon /></IconButton>
+                        <IconButton
+                          label="Edit setting"
+                          onClick={() => openEdit(setting)}
+                          tone="primary"
+                        >
+                          <EditIcon />
+                        </IconButton>
+                        <IconButton
+                          label="Delete setting"
+                          onClick={() => deleteSetting(setting)}
+                          tone="danger"
+                        >
+                          <DeleteIcon />
+                        </IconButton>
                       </div>
                     </td>
                   ) : null}
@@ -296,25 +421,42 @@ export const ClinicalSettingsPage = () => {
               ))}
               {!settings.length ? (
                 <tr>
-                  <td className="border-t border-slate-200 p-5 text-center text-sm text-slate-500" colSpan={canManageSettings ? 5 : 4}>
+                  <td
+                    className="border-t border-slate-200 p-5 text-center text-sm text-slate-500"
+                    colSpan={canManageSettings ? 5 : 4}
+                  >
                     No {activeTab.label.toLowerCase()} found.
                   </td>
                 </tr>
               ) : null}
             </tbody>
           </table>
-          <Pagination currentPage={currentPage} pageSize={pageSize} totalItems={settings.length} onPageChange={setCurrentPage} />
         </div>
+        <Pagination
+          currentPage={currentPage}
+          pageSize={pageSize}
+          totalItems={settings.length}
+          onPageChange={setCurrentPage}
+        />
       </div>
 
       {modal ? (
-        <Modal title={`${modal === 'ADD' ? 'Add' : 'Edit'} ${activeTab.label}`} onClose={closeModal}>
+        <Modal
+          title={`${modal === 'ADD' ? 'Add' : 'Edit'} ${activeTab.label}`}
+          onClose={closeModal}
+        >
           <form noValidate onSubmit={saveSetting}>
-            <div className="grid gap-4 md:grid-cols-2">
-              {activeType !== 'MEDICINE' && activeType !== 'ADVICE' && activeType !== 'FREQUENCY' ? (
+            <div className="grid gap-4 lg:grid-cols-2">
+              {activeType !== 'MEDICINE' &&
+              activeType !== 'ADVICE' &&
+              activeType !== 'FREQUENCY' ? (
                 <label className="text-sm font-medium text-slate-700">
                   Name <RequiredMark />
-                  <input className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" value={form.name} onChange={(event) => updateField('name', event.target.value)} />
+                  <input
+                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                    value={form.name}
+                    onChange={(event) => updateField('name', event.target.value)}
+                  />
                   <FieldError message={fieldErrors.name} />
                 </label>
               ) : null}
@@ -322,49 +464,162 @@ export const ClinicalSettingsPage = () => {
                 <>
                   <label className="text-sm font-medium text-slate-700">
                     Medicine Name <RequiredMark />
-                    <input className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" value={form.medicineName} onChange={(event) => updateField('medicineName', event.target.value)} />
+                    <input
+                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                      value={form.medicineName}
+                      onChange={(event) => updateField('medicineName', event.target.value)}
+                    />
                     <FieldError message={fieldErrors.medicineName} />
                   </label>
-                  <label className="text-sm font-medium text-slate-700">Generic Name<input className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" value={form.genericName} onChange={(event) => updateField('genericName', event.target.value)} /></label>
-                  <label className="text-sm font-medium text-slate-700">Strength<input className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" value={form.strength} onChange={(event) => updateField('strength', event.target.value)} /></label>
-                  <label className="text-sm font-medium text-slate-700">Form<select className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" value={form.form} onChange={(event) => updateField('form', event.target.value)}><option>TABLET</option><option>CAPSULE</option><option>SYRUP</option><option>CREAM</option><option>OINTMENT</option><option>POWDER</option><option>INJECTION</option><option>OTHER</option></select></label>
-                  <label className="text-sm font-medium text-slate-700">Default Dosage<input className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" value={form.defaultDosage} onChange={(event) => updateField('defaultDosage', event.target.value)} /></label>
-                  <label className="text-sm font-medium text-slate-700">Default Duration<input className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" value={form.defaultDuration} onChange={(event) => updateField('defaultDuration', event.target.value)} /></label>
+                  <label className="text-sm font-medium text-slate-700">
+                    Generic Name
+                    <input
+                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                      value={form.genericName}
+                      onChange={(event) => updateField('genericName', event.target.value)}
+                    />
+                  </label>
+                  <label className="text-sm font-medium text-slate-700">
+                    Strength
+                    <input
+                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                      value={form.strength}
+                      onChange={(event) => updateField('strength', event.target.value)}
+                    />
+                  </label>
+                  <label className="text-sm font-medium text-slate-700">
+                    Form
+                    <select
+                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                      value={form.form}
+                      onChange={(event) => updateField('form', event.target.value)}
+                    >
+                      <option>TABLET</option>
+                      <option>CAPSULE</option>
+                      <option>SYRUP</option>
+                      <option>CREAM</option>
+                      <option>OINTMENT</option>
+                      <option>POWDER</option>
+                      <option>INJECTION</option>
+                      <option>OTHER</option>
+                    </select>
+                  </label>
+                  <label className="text-sm font-medium text-slate-700">
+                    Default Dosage
+                    <input
+                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                      value={form.defaultDosage}
+                      onChange={(event) => updateField('defaultDosage', event.target.value)}
+                    />
+                  </label>
+                  <label className="text-sm font-medium text-slate-700">
+                    Default Duration
+                    <input
+                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                      value={form.defaultDuration}
+                      onChange={(event) => updateField('defaultDuration', event.target.value)}
+                    />
+                  </label>
                 </>
               ) : null}
               {activeType === 'ADVICE' ? (
-                <label className="text-sm font-medium text-slate-700 md:col-span-2">
+                <label className="text-sm font-medium text-slate-700 lg:col-span-2">
                   Advice <RequiredMark />
-                  <input className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" value={form.advice} onChange={(event) => updateField('advice', event.target.value)} />
+                  <input
+                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                    value={form.advice}
+                    onChange={(event) => updateField('advice', event.target.value)}
+                  />
                   <FieldError message={fieldErrors.advice} />
                 </label>
               ) : null}
               {activeType === 'FREQUENCY' ? (
                 <label className="text-sm font-medium text-slate-700">
                   Code <RequiredMark />
-                  <input className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" value={form.code} onChange={(event) => updateField('code', event.target.value)} />
+                  <input
+                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                    value={form.code}
+                    onChange={(event) => updateField('code', event.target.value)}
+                  />
                   <FieldError message={fieldErrors.code} />
                 </label>
               ) : null}
               {activeType === 'ALLERGY' ? (
-                <label className="text-sm font-medium text-slate-700">Type<select className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" value={form.allergyType} onChange={(event) => updateField('allergyType', event.target.value)}><option>DRUG</option><option>FOOD</option><option>OTHER</option></select></label>
+                <label className="text-sm font-medium text-slate-700">
+                  Type
+                  <select
+                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                    value={form.allergyType}
+                    onChange={(event) => updateField('allergyType', event.target.value)}
+                  >
+                    <option>DRUG</option>
+                    <option>FOOD</option>
+                    <option>OTHER</option>
+                  </select>
+                </label>
               ) : null}
               {activeType === 'TREATMENT' ? (
-                <label className="text-sm font-medium text-slate-700">Default Charge<input className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" min="0" type="number" value={form.defaultCharge} onChange={(event) => updateField('defaultCharge', event.target.value)} /></label>
+                <label className="text-sm font-medium text-slate-700">
+                  Default Charge
+                  <input
+                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                    min="0"
+                    type="number"
+                    value={form.defaultCharge}
+                    onChange={(event) => updateField('defaultCharge', event.target.value)}
+                  />
+                </label>
               ) : null}
               {activeType === 'PRESET' ? (
-                <label className="text-sm font-medium text-slate-700">Follow-up Days<input className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" min="0" type="number" value={form.followUpDays} onChange={(event) => updateField('followUpDays', event.target.value)} /></label>
+                <label className="text-sm font-medium text-slate-700">
+                  Follow-up Days
+                  <input
+                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                    min="0"
+                    type="number"
+                    value={form.followUpDays}
+                    onChange={(event) => updateField('followUpDays', event.target.value)}
+                  />
+                </label>
               ) : null}
-              <label className="text-sm font-medium text-slate-700 md:col-span-2">Description<input className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" value={form.description} onChange={(event) => updateField('description', event.target.value)} /></label>
-              <label className="text-sm font-medium text-slate-700">Status<select className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" value={form.isActive ? 'ACTIVE' : 'INACTIVE'} onChange={(event) => updateField('isActive', event.target.value === 'ACTIVE')}><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option></select></label>
+              <label className="text-sm font-medium text-slate-700 lg:col-span-2">
+                Description
+                <input
+                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                  value={form.description}
+                  onChange={(event) => updateField('description', event.target.value)}
+                />
+              </label>
+              <label className="text-sm font-medium text-slate-700">
+                Status
+                <select
+                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                  value={form.isActive ? 'ACTIVE' : 'INACTIVE'}
+                  onChange={(event) => updateField('isActive', event.target.value === 'ACTIVE')}
+                >
+                  <option value="ACTIVE">Active</option>
+                  <option value="INACTIVE">Inactive</option>
+                </select>
+              </label>
             </div>
             <div className="mt-6 flex justify-end gap-2">
-              <button className="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold" onClick={closeModal} type="button">Cancel</button>
-              <button className="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white" type="submit">Save</button>
+              <button
+                className="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold"
+                onClick={closeModal}
+                type="button"
+              >
+                Cancel
+              </button>
+              <button
+                className="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white"
+                type="submit"
+              >
+                Save
+              </button>
             </div>
           </form>
         </Modal>
       ) : null}
-    </section>
+    </PullToRefresh>
   );
 };
