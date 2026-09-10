@@ -53,14 +53,8 @@ const patientFieldsSchema = z.object({
     allowDuplicate: z.boolean().optional(),
   });
 
-const patientBodySchema = patientFieldsSchema
-  .refine((body) => body.age !== undefined || body.dateOfBirth !== undefined, {
-    message: 'Age or date of birth is required',
-    path: ['age'],
-  });
-
 export const createPatientSchema = z.object({
-  body: patientBodySchema,
+  body: patientFieldsSchema,
 });
 
 export const updatePatientSchema = z.object({

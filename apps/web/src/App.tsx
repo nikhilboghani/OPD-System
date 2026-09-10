@@ -108,7 +108,7 @@ export const App = () => {
             System Foundation
           </p>
           <h1 className="max-w-3xl text-4xl font-semibold tracking-normal text-slate-950 sm:text-5xl">
-            Proctology OPD Management System
+            CareFlow Clinic
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">
             A Phase 1 MERN foundation verifying the frontend, HTTP abstraction, Express API,

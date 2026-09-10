@@ -1,7 +1,7 @@
 {
-  "name": "OPD System",
-  "short_name": "OPD",
-  "description": "Offline-ready clinic OPD management workspace.",
+  "name": "CareFlow Clinic",
+  "short_name": "CareFlow",
+  "description": "Offline-ready clinic operations workspace.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -10,7 +10,7 @@
   "orientation": "any",
   "icons": [
     {
-      "src": "/icons/opd-icon.svg",
+      "src": "/icons/careflow-mark.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

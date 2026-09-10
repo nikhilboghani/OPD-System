@@ -1,4 +1,5 @@
 import { UserRole } from '@proctology-opd/shared';
+import { BrandMark } from '@/shared/components/BrandMark';
 import { useState } from 'react';
 import { FaArrowLeft } from 'react-icons/fa';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -190,14 +191,12 @@ export const AppShell = () => {
   );
 
   return (
-    <main className="app-root min-h-screen overflow-x-hidden bg-slate-50 text-slate-950">
+    <main className="app-root min-h-screen overflow-x-clip bg-slate-50 text-slate-950">
       <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-[#0B3B4A] bg-[#123F4D] text-white lg:block">
         <div className="flex h-16 items-center gap-3 border-b border-teal-800 px-5">
-          <div className="grid h-9 w-9 place-items-center rounded-full bg-teal-700 text-sm font-bold text-white">
-            OPD
-          </div>
-          <div>
-            <p className="font-semibold">OPD System</p>
+          <BrandMark compact inverse />
+          <div className="min-w-0">
+            <p className="truncate font-semibold">CareFlow Clinic</p>
             <p className="text-xs text-teal-100">
               {isSystemAdmin ? 'System Administration' : 'Clinic Workspace'}
             </p>
@@ -217,11 +216,9 @@ export const AppShell = () => {
           >
             <div className="flex h-16 items-center justify-between gap-3 border-b border-[#0B3B4A] px-5">
               <div className="flex min-w-0 items-center gap-3">
-                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-teal-700 text-sm font-bold text-white">
-                  OPD
-                </div>
+                <BrandMark compact inverse />
                 <div className="min-w-0">
-                  <p className="truncate font-semibold">OPD System</p>
+                  <p className="truncate font-semibold">CareFlow Clinic</p>
                   <p className="truncate text-xs text-teal-100">
                     {isSystemAdmin ? 'System Administration' : 'Clinic Workspace'}
                   </p>
@@ -317,14 +314,14 @@ export const AppShell = () => {
           </div>
         </header>
         <SyncStatusBanner />
-        <section className="min-w-0 max-w-full px-3 pb-[calc(4.75rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 lg:px-8 lg:py-5">
+        <section className="app-content min-w-0 max-w-full px-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 lg:px-8 lg:py-5">
           <Outlet />
         </section>
       </div>
 
       <nav
         aria-label="Primary navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1 shadow-[0_-10px_30px_rgba(15,23,42,0.10)] backdrop-blur lg:hidden"
+        className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1 shadow-[0_-10px_30px_rgba(15,23,42,0.10)] backdrop-blur lg:hidden"
       >
         <div className="mx-auto flex h-14 max-w-md items-center gap-1.5">
           {bottomNavItems.map(({ Icon, end, inactiveIconClass, label, to }) => (

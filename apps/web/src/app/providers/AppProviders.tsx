@@ -19,7 +19,6 @@ export const AppProviders = ({ children }: AppProvidersProps) => {
   const syncPending = useOfflineQueueStore((state) => state.syncPending);
   const initializeAuth = useAuthStore((state) => state.initialize);
   const showSuccess = useToastStore((state) => state.success);
-  const showError = useToastStore((state) => state.error);
 
   useEffect(() => {
     void initializeAuth();
@@ -55,10 +54,8 @@ export const AppProviders = ({ children }: AppProvidersProps) => {
           showSuccess(`${syncedCount} offline change${syncedCount === 1 ? '' : 's'} synced successfully.`);
         }
       })
-      .catch(() => {
-        showError('Some offline changes could not sync. They will stay pending until the next retry.');
-      });
-  }, [accessToken, isOnline, pendingCount, showError, showSuccess, syncPending]);
+      .catch(() => undefined);
+  }, [accessToken, isOnline, pendingCount, showSuccess, syncPending]);
 
   return (
     <>

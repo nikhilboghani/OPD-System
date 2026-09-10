@@ -43,6 +43,16 @@ const medicineSchema = z.object({
   instruction: optionalText,
 });
 
+const documentSchema = z.object({
+  id: z.string().trim().min(1),
+  name: z.string().trim().min(1),
+  mimeType: z.string().trim().min(1),
+  size: z.number().min(0),
+  dataUrl: z.string().max(2500000),
+  note: optionalText,
+  capturedAt: z.string().datetime(),
+});
+
 const visitWorkspaceSchema = z.object({
   historyNotes: optionalText,
   examination: z
@@ -70,6 +80,7 @@ const visitWorkspaceSchema = z.object({
   treatments: z.array(selectedItemSchema).optional(),
   advice: z.array(selectedItemSchema).optional(),
   allergyIds: z.array(objectIdSchema).optional(),
+  documents: z.array(documentSchema).max(12).optional(),
   followUp: z
     .object({
       followUpRequired: z.boolean(),

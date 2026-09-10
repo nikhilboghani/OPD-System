@@ -86,9 +86,11 @@ const patchPatientsCache = (patcher: (patients: Patient[]) => Patient[]) => {
       return;
     }
 
+    const patients = Array.isArray(cachedPatients.data.patients) ? cachedPatients.data.patients : [];
+
     setOfflineCache(key, {
       ...cachedPatients,
-      data: { patients: patcher(cachedPatients.data.patients) },
+      data: { patients: patcher(patients) },
     });
   });
 };
@@ -103,9 +105,13 @@ const patchAppointmentsCache = (filters: AppointmentFilters, patcher: (appointme
       return;
     }
 
+    const appointments = Array.isArray(cachedAppointments.data.appointments)
+      ? cachedAppointments.data.appointments
+      : [];
+
     setOfflineCache(key, {
       ...cachedAppointments,
-      data: { appointments: patcher(cachedAppointments.data.appointments) },
+      data: { appointments: patcher(appointments) },
     });
   });
 };
@@ -118,9 +124,11 @@ const patchVisitsCache = (patientId: string, patcher: (visits: Visit[]) => Visit
     return;
   }
 
+  const visits = Array.isArray(cachedVisits.data.visits) ? cachedVisits.data.visits : [];
+
   setOfflineCache(key, {
     ...cachedVisits,
-    data: { visits: patcher(cachedVisits.data.visits) },
+    data: { visits: patcher(visits) },
   });
 };
 
@@ -288,11 +296,22 @@ export type Visit = {
   treatments?: ClinicalItem[];
   advice?: ClinicalItem[];
   allergyIds?: string[];
+  documents?: VisitDocument[];
   followUp?: FollowUp;
   status: 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
   startedAt: string;
   completedAt?: string;
   createdAt: string;
+};
+
+export type VisitDocument = {
+  id: string;
+  name: string;
+  mimeType: string;
+  size: number;
+  dataUrl: string;
+  note?: string;
+  capturedAt: string;
 };
 
 export type Bill = {

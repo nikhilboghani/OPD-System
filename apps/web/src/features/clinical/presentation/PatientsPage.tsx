@@ -46,35 +46,30 @@ const initialForm: CreatePatientInput = {
   profilePhoto: undefined,
 };
 
-const patientSchema = z
-  .object({
-    firstName: z.string().trim().min(1, 'First name is required'),
-    lastName: z.string().trim().optional(),
-    mobile: z
-      .string()
-      .trim()
-      .regex(/^\+[1-9]\d{0,3}\s?[0-9]{6,10}$/, 'Enter a valid phone number with country code'),
-    alternateMobile: z.string().trim().optional(),
-    email: z.string().trim().email('Enter a valid email').optional().or(z.literal('')),
-    gender: z.enum(['MALE', 'FEMALE', 'OTHER']),
-    age: z.coerce.number().int().min(0).max(130).optional(),
-    dateOfBirth: z.string().optional(),
-    bloodGroup: z.string().trim().optional(),
-    occupation: z.string().trim().optional(),
-    locality: z.string().trim().optional(),
-    city: z.string().trim().optional(),
-    state: z.string().trim().optional(),
-    pincode: z.string().trim().optional(),
-    address: z.string().trim().optional(),
-    referredBy: z.string().trim().optional(),
-    emergencyContactName: z.string().trim().optional(),
-    emergencyContactPhone: z.string().trim().optional(),
-    profilePhoto: z.string().trim().optional(),
-  })
-  .refine((value) => value.age !== undefined || Boolean(value.dateOfBirth), {
-    message: 'Age or date of birth is required',
-    path: ['age'],
-  });
+const patientSchema = z.object({
+  firstName: z.string().trim().min(1, 'First name is required'),
+  lastName: z.string().trim().optional(),
+  mobile: z
+    .string()
+    .trim()
+    .regex(/^\+[1-9]\d{0,3}\s?[0-9]{6,10}$/, 'Enter a valid phone number with country code'),
+  alternateMobile: z.string().trim().optional(),
+  email: z.string().trim().email('Enter a valid email').optional().or(z.literal('')),
+  gender: z.enum(['MALE', 'FEMALE', 'OTHER']),
+  age: z.coerce.number().int().min(0).max(130).optional(),
+  dateOfBirth: z.string().optional(),
+  bloodGroup: z.string().trim().optional(),
+  occupation: z.string().trim().optional(),
+  locality: z.string().trim().optional(),
+  city: z.string().trim().optional(),
+  state: z.string().trim().optional(),
+  pincode: z.string().trim().optional(),
+  address: z.string().trim().optional(),
+  referredBy: z.string().trim().optional(),
+  emergencyContactName: z.string().trim().optional(),
+  emergencyContactPhone: z.string().trim().optional(),
+  profilePhoto: z.string().trim().optional(),
+});
 
 const cleanPatientPayload = (
   form: CreatePatientInput,

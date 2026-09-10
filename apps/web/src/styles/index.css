@@ -26,6 +26,7 @@ html {
   min-width: 320px;
   min-height: 100%;
   background: #f8fafc;
+  overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
 }
@@ -71,6 +72,7 @@ body {
 
 #root {
   min-height: 100vh;
+  isolation: isolate;
 }
 
 input::placeholder,
@@ -142,9 +144,15 @@ td {
 }
 
 .app-root {
+  position: relative;
   background:
     linear-gradient(180deg, #ffffff 0, #f8fafc 4.5rem),
     linear-gradient(180deg, #f8fafc 0%, #eef7f8 100%);
+}
+
+.mobile-bottom-nav {
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
 }
 
 @media (max-width: 767px) {
@@ -168,5 +176,39 @@ td {
     background:
       linear-gradient(180deg, #ffffff 0, #f8fafc 5rem),
       linear-gradient(180deg, #f8fafc 0%, #eef7f8 100%);
+  }
+}
+
+@media print {
+  body.prescription-print-mode {
+    background: #ffffff;
+  }
+
+  body.prescription-print-mode .app-root {
+    min-height: auto;
+    background: #ffffff;
+  }
+
+  body.prescription-print-mode .app-root > aside,
+  body.prescription-print-mode .app-root > nav,
+  body.prescription-print-mode .app-root > div > header,
+  body.prescription-print-mode .no-print {
+    display: none !important;
+  }
+
+  body.prescription-print-mode .app-root > div {
+    padding-left: 0 !important;
+  }
+
+  body.prescription-print-mode .app-content {
+    padding: 0 !important;
+  }
+
+  body.prescription-print-mode .prescription-print-sheet {
+    width: 210mm;
+    max-width: 210mm;
+    min-height: auto;
+    margin: 0 auto;
+    box-shadow: none !important;
   }
 }

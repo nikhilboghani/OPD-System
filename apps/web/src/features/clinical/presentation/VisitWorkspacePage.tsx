@@ -11,8 +11,11 @@ import {
   FaArrowLeft,
   FaArrowRight,
   FaCalendarAlt,
+  FaCamera,
   FaClipboardList,
   FaClock,
+  FaDownload,
+  FaFileAlt,
   FaFileMedicalAlt,
   FaHistory,
   FaNotesMedical,
@@ -42,6 +45,7 @@ import {
   type Patient,
   type PatientAllergy,
   type Visit,
+  type VisitDocument,
 } from '../infrastructure/clinical.api';
 
 type VisitForm = {
@@ -70,6 +74,7 @@ type VisitForm = {
   treatments: ClinicalItem[];
   advice: ClinicalItem[];
   allergyIds: string[];
+  documents: VisitDocument[];
   followUp: {
     followUpRequired: boolean;
     followUpDate: string;
@@ -110,6 +115,7 @@ const emptyForm: VisitForm = {
   treatments: [emptyItem],
   advice: [emptyItem],
   allergyIds: [],
+  documents: [],
   followUp: {
     followUpRequired: false,
     followUpDate: '',
@@ -118,7 +124,7 @@ const emptyForm: VisitForm = {
   },
 };
 
-type WorkspaceStep = 'OBSERVATION' | 'EXAMINATION' | 'TREATMENT';
+type WorkspaceStep = 'OBSERVATION' | 'EXAMINATION' | 'TREATMENT' | 'DOCUMENTS';
 type ClinicalSection = 'complaints' | 'diagnoses' | 'treatments' | 'advice';
 type ExaminationMultiKey = 'inspectionFindingIds' | 'dreFindingIds' | 'proctoscopyFindingIds';
 type PickerMode = 'ALPHABETICAL' | 'RECENT' | 'FREQUENT' | 'CUSTOM';
@@ -177,6 +183,20 @@ const filterSettings = (options: ClinicalSetting[], search: string, limit = 8) =
     .slice(0, limit);
 };
 
+const fileToDataUrl = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error ?? new Error('Unable to read document.'));
+    reader.readAsDataURL(file);
+  });
+
+const formatFileSize = (bytes: number) => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
 const drawStrokes = (
   context: CanvasRenderingContext2D,
   strokes: Array<Array<{ x: number; y: number }>>,
@@ -232,6 +252,7 @@ export const VisitWorkspacePage = () => {
   const [chartStrokes, setChartStrokes] = useState<Array<Array<{ x: number; y: number }>>>([]);
   const [isChartDirty, setChartDirty] = useState(false);
   const [isChartCanvasOpen, setChartCanvasOpen] = useState(false);
+  const [isDocumentSaving, setDocumentSaving] = useState(false);
   const [isSaving, setSaving] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const medicineRowRefs = useRef<Array<HTMLElement | null>>([]);
@@ -331,6 +352,7 @@ export const VisitWorkspacePage = () => {
         treatments: currentVisit.treatments?.length ? currentVisit.treatments : [emptyItem],
         advice: currentVisit.advice?.length ? currentVisit.advice : [emptyItem],
         allergyIds: currentVisit.allergyIds ?? [],
+        documents: currentVisit.documents ?? [],
         followUp: {
           followUpRequired: currentVisit.followUp?.followUpRequired ?? false,
           followUpDate: currentVisit.followUp?.followUpDate?.slice(0, 10) ?? '',
@@ -437,6 +459,7 @@ export const VisitWorkspacePage = () => {
       treatments: form.treatments.filter((item) => item.masterId || item.customText?.trim()),
       advice: form.advice.filter((item) => item.masterId || item.customText?.trim()),
       allergyIds: form.allergyIds,
+      documents: form.documents,
       followUp: {
         ...form.followUp,
         followUpDate: form.followUp.followUpDate || undefined,
@@ -494,6 +517,64 @@ export const VisitWorkspacePage = () => {
       saveInFlight.current = false;
       setSaving(false);
     }
+  };
+
+  const saveDocuments = async (documents: VisitDocument[]) => {
+    if (!visitId) {
+      return;
+    }
+
+    setDocumentSaving(true);
+
+    try {
+      const response = await visitsApi.update(visitId, { documents });
+      setVisit(response.data.visit);
+      setForm((current) => ({ ...current, documents: response.data.visit.documents ?? documents }));
+      showSuccess('Visit documents saved');
+    } catch (error) {
+      showError(getApiErrorMessage(error, 'Unable to save visit documents.'));
+    } finally {
+      setDocumentSaving(false);
+    }
+  };
+
+  const addDocuments = async (files: FileList | null) => {
+    if (!files?.length) {
+      return;
+    }
+
+    const selectedFiles = Array.from(files);
+    const tooLarge = selectedFiles.find((file) => file.size > 2 * 1024 * 1024);
+
+    if (tooLarge) {
+      showError('Document must be 2 MB or smaller.');
+      return;
+    }
+
+    try {
+      const addedDocuments = await Promise.all(
+        selectedFiles.map(async (file) => ({
+          id: `document-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          name: file.name || `Visit document ${form.documents.length + 1}`,
+          mimeType: file.type || 'application/octet-stream',
+          size: file.size,
+          dataUrl: await fileToDataUrl(file),
+          capturedAt: new Date().toISOString(),
+        })),
+      );
+      const nextDocuments = [...form.documents, ...addedDocuments].slice(-12);
+
+      setForm((current) => ({ ...current, documents: nextDocuments }));
+      await saveDocuments(nextDocuments);
+    } catch {
+      showError('Unable to read selected document.');
+    }
+  };
+
+  const removeDocument = async (documentId: string) => {
+    const nextDocuments = form.documents.filter((document) => document.id !== documentId);
+    setForm((current) => ({ ...current, documents: nextDocuments }));
+    await saveDocuments(nextDocuments);
   };
 
   useEffect(() => {
@@ -981,10 +1062,13 @@ export const VisitWorkspacePage = () => {
   }
 
   const isCompleted = visit.status === 'COMPLETED';
+  const isDocumentsStep = step === 'DOCUMENTS';
+  const canCompleteVisit = step === 'TREATMENT';
   const steps: Array<{ key: WorkspaceStep; label: string; short: string }> = [
     { key: 'OBSERVATION', label: 'Observation', short: 'O' },
     { key: 'EXAMINATION', label: 'Examination', short: 'E' },
     { key: 'TREATMENT', label: 'Treatment', short: 'T' },
+    { key: 'DOCUMENTS', label: 'Documents', short: 'D' },
   ];
   const stepIndex = steps.findIndex((item) => item.key === step);
   const activeAllergyText = allergies
@@ -1672,6 +1756,114 @@ export const VisitWorkspacePage = () => {
     </div>
   );
 
+  const renderDocumentsStep = () => (
+    <section className="rounded-lg border border-slate-200 bg-white px-3 py-3 sm:px-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <h2 className="inline-flex items-center gap-2 text-base font-semibold text-slate-800">
+            <FaFileAlt className="text-slate-500" aria-hidden="true" /> Visit Documents
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Save reports, photos, consent forms, or direct camera captures with this visit.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <label
+            aria-disabled={isDocumentSaving}
+            className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm font-semibold ${
+              isDocumentSaving
+                ? 'pointer-events-none border-slate-300 text-slate-400'
+                : 'border-teal-700 text-teal-800 hover:bg-teal-50'
+            }`}
+          >
+            <input
+              accept="image/*"
+              capture="environment"
+              className="sr-only"
+              disabled={isDocumentSaving}
+              type="file"
+              onChange={(event) => {
+                void addDocuments(event.target.files);
+                event.target.value = '';
+              }}
+            />
+            <FaCamera aria-hidden="true" /> Camera
+          </label>
+          <label
+            aria-disabled={isDocumentSaving}
+            className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-semibold ${
+              isDocumentSaving
+                ? 'pointer-events-none bg-slate-300 text-white'
+                : 'bg-teal-700 text-white hover:bg-teal-800'
+            }`}
+          >
+            <input
+              accept="image/*,.pdf"
+              className="sr-only"
+              disabled={isDocumentSaving}
+              multiple
+              type="file"
+              onChange={(event) => {
+                void addDocuments(event.target.files);
+                event.target.value = '';
+              }}
+            />
+            <AddIcon /> Upload
+          </label>
+        </div>
+      </div>
+      {isDocumentSaving ? (
+        <p className="mt-3 text-sm font-semibold text-teal-700">Saving document...</p>
+      ) : null}
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {form.documents.map((document) => (
+          <article className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-3" key={document.id}>
+            {document.mimeType.startsWith('image/') ? (
+              <img
+                alt={document.name}
+                className="mb-3 h-32 w-full rounded-md border border-slate-200 bg-white object-cover"
+                src={document.dataUrl}
+              />
+            ) : (
+              <div className="mb-3 grid h-32 place-items-center rounded-md border border-slate-200 bg-white text-slate-400">
+                <FaFileAlt className="h-10 w-10" aria-hidden="true" />
+              </div>
+            )}
+            <p className="truncate text-sm font-semibold text-slate-900">{document.name}</p>
+            <p className="mt-1 text-xs text-slate-500">
+              {formatFileSize(document.size)} · {formatVisitDateTime(document.capturedAt)}
+            </p>
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <a
+                className="inline-flex h-8 items-center gap-2 rounded-md border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700"
+                download={document.name}
+                href={document.dataUrl}
+              >
+                <FaDownload aria-hidden="true" /> Open
+              </a>
+              <button
+                className="h-8 rounded-md px-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:text-slate-400"
+                disabled={isDocumentSaving}
+                onClick={() => void removeDocument(document.id)}
+                type="button"
+              >
+                Remove
+              </button>
+            </div>
+          </article>
+        ))}
+        {!form.documents.length ? (
+          <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center sm:col-span-2 xl:col-span-3">
+            <p className="font-semibold text-slate-800">No visit documents yet</p>
+            <p className="mt-1 text-sm text-slate-500">
+              Use Camera for direct capture or Upload to attach an existing file.
+            </p>
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+
   const renderPickerSheet = () => {
     if (!pickerSheet) {
       return null;
@@ -1890,7 +2082,7 @@ export const VisitWorkspacePage = () => {
           <div>
             <p className="font-semibold text-emerald-900">Visit completed</p>
             <p className="text-sm text-emerald-800">
-              Continue with the patient prescription or billing.
+              Clinical details are locked. Documents can still be added later.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -1912,7 +2104,7 @@ export const VisitWorkspacePage = () => {
         </div>
       ) : null}
 
-      <div className="mt-3 grid grid-cols-3 rounded-lg border border-slate-200 bg-white">
+      <div className="mt-3 grid grid-cols-4 rounded-lg border border-slate-200 bg-white">
         {steps.map((item, index) => {
           const active = item.key === step;
 
@@ -1950,6 +2142,7 @@ export const VisitWorkspacePage = () => {
             {step === 'OBSERVATION' ? renderObservationStep() : null}
             {step === 'EXAMINATION' ? renderExaminationStep() : null}
             {step === 'TREATMENT' ? renderTreatmentStep() : null}
+            {step === 'DOCUMENTS' ? renderDocumentsStep() : null}
           </div>
           {renderPreviousVisits()}
         </div>
@@ -1990,7 +2183,7 @@ export const VisitWorkspacePage = () => {
                 <FaFileMedicalAlt aria-hidden="true" />{' '}
                 <span>{isSaving ? 'Saving...' : 'Save'}</span>
               </button>
-              {stepIndex < steps.length - 1 ? (
+              {!isDocumentsStep && !canCompleteVisit && stepIndex < steps.length - 1 ? (
                 <button
                   aria-label={`Save and go to ${steps[stepIndex + 1]?.label}`}
                   className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-teal-700 px-2.5 text-xs font-semibold text-white hover:bg-teal-800 disabled:bg-slate-300 sm:gap-2 sm:px-3 sm:text-sm"
@@ -2001,7 +2194,7 @@ export const VisitWorkspacePage = () => {
                 >
                   <span>{isSaving ? 'Saving...' : 'Next'}</span> <FaArrowRight aria-hidden="true" />
                 </button>
-              ) : (
+              ) : canCompleteVisit ? (
                 <button
                   aria-label="Complete visit"
                   className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-teal-700 px-2.5 text-xs font-semibold text-white disabled:bg-slate-300 sm:gap-2 sm:px-3 sm:text-sm"
@@ -2013,7 +2206,7 @@ export const VisitWorkspacePage = () => {
                   <FaRegCheckSquare aria-hidden="true" />{' '}
                   <span>{isSaving ? 'Saving...' : 'Complete'}</span>
                 </button>
-              )}
+              ) : null}
             </div>
           </div>
         </div>

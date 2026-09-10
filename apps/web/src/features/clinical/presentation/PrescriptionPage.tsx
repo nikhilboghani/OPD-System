@@ -222,7 +222,7 @@ const buildPrescriptionHtml = ({
   <main class="page">
     <header class="letterhead">
       <div class="brand">
-        ${showLogo ? '<div class="logo">OPD</div>' : ''}
+        ${showLogo ? '<div class="logo">CF</div>' : ''}
         <div>
           <h1>${escapeHtml(clinicName)}</h1>
           <p class="clinic-subtitle">${doctorName ? escapeHtml(doctorTitle(doctorName)) : 'Clinical prescription'}</p>
@@ -324,11 +324,25 @@ export const PrescriptionPage = () => {
     [visit?.medicines],
   );
   const clinicName =
-    options.branches.find((branch) => branch.id === visit?.branchId)?.name ?? 'OPD System';
+    options.branches.find((branch) => branch.id === visit?.branchId)?.name ?? 'CareFlow Clinic';
   const doctorName = options.doctors.find((doctor) => doctor.id === visit?.doctorId)?.name ?? '';
 
   const printPrescription = () => {
     if (!patient || !prescription || !visit) {
+      return;
+    }
+
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      document.body.classList.add('prescription-print-mode');
+
+      const cleanupPrintMode = () => {
+        document.body.classList.remove('prescription-print-mode');
+        window.removeEventListener('afterprint', cleanupPrintMode);
+      };
+
+      window.addEventListener('afterprint', cleanupPrintMode);
+      window.print();
+      window.setTimeout(cleanupPrintMode, 1200);
       return;
     }
 
@@ -364,7 +378,7 @@ export const PrescriptionPage = () => {
 
   return (
     <section className="min-w-0 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <button
           aria-label="Back to visit"
           className="grid h-10 w-10 place-items-center rounded-md bg-slate-100 text-slate-700"
@@ -412,12 +426,12 @@ export const PrescriptionPage = () => {
         </div>
       </div>
 
-      <article className="mx-auto w-full max-w-[210mm] overflow-hidden bg-white p-4 text-slate-900 shadow-sm sm:min-h-[297mm] sm:p-8">
+      <article className="prescription-print-sheet mx-auto w-full max-w-[210mm] overflow-hidden bg-white p-4 text-slate-900 shadow-sm sm:min-h-[297mm] sm:p-8">
         <header className="flex flex-wrap items-start justify-between gap-5 border-b-2 border-teal-700 pb-5">
           <div className="flex items-center gap-3">
             {showLogo ? (
               <div className="grid h-14 w-14 place-items-center rounded-lg bg-teal-700 text-xl font-bold text-white">
-                OPD
+                CF
               </div>
             ) : null}
             <div>

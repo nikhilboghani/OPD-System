@@ -1,4 +1,4 @@
-import { FaCloudUploadAlt, FaExclamationTriangle, FaWifi } from 'react-icons/fa';
+import { FaCloudUploadAlt, FaWifi } from 'react-icons/fa';
 
 import { useOfflineQueueStore } from '@/shared/offline/offline-queue.store';
 import { useNetworkStatusStore } from '@/stores/network-status.store';
@@ -7,25 +7,20 @@ export const SyncStatusBanner = () => {
   const isOnline = useNetworkStatusStore((state) => state.isOnline);
   const pendingCount = useOfflineQueueStore((state) => state.items.length);
   const isSyncing = useOfflineQueueStore((state) => state.isSyncing);
-  const lastError = useOfflineQueueStore((state) => state.lastError);
 
-  if (pendingCount === 0 && isOnline && !lastError) {
+  if (pendingCount === 0 && isOnline) {
     return null;
   }
 
-  const tone = lastError
-    ? 'border-rose-200 bg-rose-50 text-rose-800'
-    : isOnline
+  const tone = isOnline
       ? 'border-sky-200 bg-sky-50 text-sky-800'
       : 'border-amber-200 bg-amber-50 text-amber-800';
 
-  const Icon = lastError ? FaExclamationTriangle : isOnline ? FaCloudUploadAlt : FaWifi;
-  const message = lastError
-    ? `Sync failed. ${pendingCount} change${pendingCount === 1 ? '' : 's'} still pending.`
-    : isSyncing
+  const Icon = isOnline ? FaCloudUploadAlt : FaWifi;
+  const message = isSyncing
       ? `Syncing ${pendingCount} pending change${pendingCount === 1 ? '' : 's'}...`
       : isOnline
-        ? `${pendingCount} offline change${pendingCount === 1 ? '' : 's'} ready to sync.`
+        ? `${pendingCount} offline change${pendingCount === 1 ? '' : 's'} pending. Sync will retry automatically.`
         : `Offline mode. ${pendingCount} change${pendingCount === 1 ? '' : 's'} will sync when online.`;
 
   return (

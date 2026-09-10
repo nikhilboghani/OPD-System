@@ -60,6 +60,20 @@ const followUpSchema = new Schema(
   { _id: false },
 );
 
+const documentSchema = new Schema(
+  {
+    id: { type: String, required: true, trim: true },
+    name: { type: String, required: true, trim: true },
+    mimeType: { type: String, required: true, trim: true },
+    size: { type: Number, required: true, min: 0 },
+    dataUrl: { type: String, required: true, maxlength: 2500000 },
+    note: { type: String, trim: true },
+    capturedAt: { type: Date, required: true },
+    uploadedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+  },
+  { _id: false },
+);
+
 const visitSchema = new Schema(
   {
     clinicId: { type: Schema.Types.ObjectId, ref: 'Clinic', required: true, index: true },
@@ -78,6 +92,7 @@ const visitSchema = new Schema(
     treatments: [selectedItemSchema],
     advice: [selectedItemSchema],
     allergyIds: [{ type: Schema.Types.ObjectId, ref: 'PatientAllergy' }],
+    documents: [documentSchema],
     followUp: { type: followUpSchema, default: () => ({ followUpRequired: false }) },
     status: { type: String, enum: visitStatuses, default: 'IN_PROGRESS', index: true },
     startedAt: { type: Date, default: Date.now },
@@ -106,6 +121,7 @@ export type VisitDocument = HydratedDocument<{
   treatments?: unknown[];
   advice?: unknown[];
   allergyIds?: unknown[];
+  documents?: unknown[];
   followUp?: Record<string, unknown>;
   status: 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
   startedAt: Date;

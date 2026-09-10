@@ -8,7 +8,7 @@ import { updateVisitSchema } from '@/modules/visits/visit.validation';
 const objectId = '64f0c9f9e2f4a4b4c4d4e4f4';
 
 describe('clinical phase validation', () => {
-  it('requires patient age or date of birth', () => {
+  it('accepts patient creation without age or date of birth', () => {
     const result = createPatientSchema.safeParse({
       body: {
         firstName: 'Nikhil',
@@ -17,7 +17,7 @@ describe('clinical phase validation', () => {
       },
     });
 
-    expect(result.success).toBe(false);
+    expect(result.success).toBe(true);
   });
 
   it('accepts a patient when age is provided without inventing DOB', () => {

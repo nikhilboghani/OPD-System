@@ -30,6 +30,7 @@ const serializeVisit = (visit: VisitDocument) => ({
   treatments: visit.treatments ?? [],
   advice: visit.advice ?? [],
   allergyIds: visit.allergyIds?.map(String) ?? [],
+  documents: visit.documents ?? [],
   followUp: visit.followUp,
   status: visit.status,
   startedAt: visit.startedAt,
@@ -45,6 +46,20 @@ const generateVisitNumber = async (clinicId: string) => {
 
 const normalizeWorkspaceBody = (body: Record<string, unknown>, chartSavedBy?: string) => ({
   ...body,
+  documents: Array.isArray(body.documents)
+    ? body.documents.map((document) =>
+        typeof document === 'object' && document !== null
+          ? {
+              ...(document as Record<string, unknown>),
+              uploadedBy: chartSavedBy ? toObjectId(chartSavedBy) : undefined,
+              capturedAt:
+                typeof (document as Record<string, unknown>).capturedAt === 'string'
+                  ? new Date((document as Record<string, unknown>).capturedAt as string)
+                  : (document as Record<string, unknown>).capturedAt,
+            }
+          : document,
+      )
+    : body.documents,
   examination:
     typeof body.examination === 'object' && body.examination !== null
       ? {
@@ -144,7 +159,8 @@ export const updateVisit: RequestHandler = async (req, res, next) => {
       throw new AppError('Visit not found', 404, 'VISIT_NOT_FOUND');
     }
 
-    if (visit.status === 'COMPLETED') {
+    const isDocumentOnlyUpdate = Object.keys(req.body).every((key) => key === 'documents');
+    if (visit.status === 'COMPLETED' && !isDocumentOnlyUpdate) {
       throw new AppError('Completed visits cannot be edited', 409, 'VISIT_COMPLETED');
     }
 

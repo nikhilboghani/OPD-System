@@ -2,6 +2,7 @@ import { FormEvent, useState } from 'react';
 import { FaArrowRight, FaHospital } from 'react-icons/fa';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { UserRole } from '@proctology-opd/shared';
+import { BrandMark } from '@/shared/components/BrandMark';
 
 import { FieldError } from '@/shared/components/FieldError';
 import { RequiredMark } from '@/shared/components/RequiredMark';
@@ -70,7 +71,7 @@ export const LoginPage = () => {
           <div className="max-w-xl">
             <div className="inline-flex items-center gap-3 rounded-full bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-800">
               <FaHospital aria-hidden="true" className="h-4 w-4" />
-              OPD Clinic Workspace
+              CareFlow Clinic Workspace
             </div>
             <h1 className="mt-5 text-2xl font-semibold leading-tight text-slate-950 lg:text-3xl">
               Manage clinic access with clarity and control.
@@ -83,12 +84,10 @@ export const LoginPage = () => {
 
         <form className="mx-auto w-full max-w-md rounded-lg border border-slate-200 bg-white p-5 shadow-sm sm:p-6" noValidate onSubmit={handleSubmit}>
           <div className="flex flex-col items-center text-center sm:flex-row sm:text-left">
-            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-teal-700 text-sm font-bold text-white">
-              OPD
-            </div>
+            <BrandMark compact />
             <div className="mt-3 sm:ml-3 sm:mt-0">
               <p className="text-xl font-semibold">Sign In</p>
-              <p className="mt-1 text-sm text-slate-500">Access your OPD workspace</p>
+              <p className="mt-1 text-sm text-slate-500">Access your clinic workspace</p>
             </div>
           </div>
 
