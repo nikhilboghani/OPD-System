@@ -1,6 +1,3 @@
-# Proctology OPD Management System
-
-Phase 1 establishes a production-grade but practical MERN foundation for a two-branch proctology OPD system. Business modules such as patients, appointments, prescriptions, billing, authentication, PWA, and offline sync are intentionally not implemented yet.
 
 ## Architecture
 
