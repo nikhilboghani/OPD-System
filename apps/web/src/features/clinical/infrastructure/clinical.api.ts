@@ -267,7 +267,15 @@ export type Appointment = {
 };
 
 export type AppointmentOptions = {
-  branches: Array<{ id: string; name: string }>;
+  clinic?: {
+    id: string;
+    name: string;
+    phone: string;
+    email?: string;
+    registrationNumber?: string;
+    address?: string;
+  } | null;
+  branches: Array<{ id: string; name: string; phone?: string; address?: string }>;
   doctors: Array<{ id: string; name: string }>;
   patients: Array<{ id: string; patientNumber: string; name: string; mobile: string }>;
 };

@@ -1,7 +1,15 @@
 /* global caches, fetch, self, URL */
 
-const cacheName = 'opd-app-shell-v1';
-const appShellFiles = ['/', '/index.html', '/manifest.webmanifest', '/icons/careflow-mark.svg'];
+const cacheName = 'opd-app-shell-v2';
+const appShellFiles = [
+  '/',
+  '/index.html',
+  '/manifest.webmanifest',
+  '/icons/careflow-mark.svg',
+  '/icons/careflow-icon-180.png',
+  '/icons/careflow-icon-192.png',
+  '/icons/careflow-icon-512.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

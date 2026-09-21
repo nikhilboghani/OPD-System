@@ -2,6 +2,7 @@ import type { RequestHandler } from 'express';
 
 import { AppointmentModel, type AppointmentDocument } from '@/modules/appointments/appointment.model';
 import { BranchModel } from '@/modules/clinics/branch.model';
+import { ClinicModel } from '@/modules/clinics/clinic.model';
 import {
   assertBranchInClinic,
   assertDoctorInClinic,
@@ -40,16 +41,29 @@ const todayIsoDate = () => new Date().toISOString().slice(0, 10);
 export const getAppointmentOptions: RequestHandler = async (req, res, next) => {
   try {
     const clinicId = getActorClinicId(req.authUser!);
-    const [branches, doctors, patients] = await Promise.all([
+    const [clinic, branches, doctors, patients] = await Promise.all([
+      ClinicModel.findById(clinicId),
       BranchModel.find({ clinicId, isActive: true }).sort({ name: 1 }),
       UserModel.find({ clinicId, role: UserRole.DOCTOR, isActive: true }).sort({ firstName: 1 }),
       PatientModel.find({ clinicId, isActive: true }).sort({ createdAt: -1 }).limit(50),
     ]);
 
     sendSuccess(res, 200, 'Appointment options loaded', {
+      clinic: clinic
+        ? {
+            id: clinic._id.toString(),
+            name: clinic.name,
+            phone: clinic.phone,
+            email: clinic.email,
+            registrationNumber: clinic.registrationNumber,
+            address: clinic.address,
+          }
+        : null,
       branches: branches.map((branch) => ({
         id: branch._id.toString(),
         name: branch.name,
+        phone: branch.phone,
+        address: branch.address,
       })),
       doctors: doctors.map((doctor) => ({
         id: doctor._id.toString(),
