@@ -1,6 +1,4 @@
-import { existsSync } from 'node:fs';
 import type { Server } from 'node:http';
-import { join, resolve } from 'node:path';
 
 import { connectDatabase, disconnectDatabase } from '@/config/database';
 import { env } from '@/config/env';
@@ -47,10 +45,7 @@ const bootstrap = async () => {
   await connectDatabase();
   await ensureSystemAdmin();
 
-  const webDist = resolve(__dirname, '../../web/dist');
-  const app = createApp(
-    env.isProduction && existsSync(join(webDist, 'index.html')) ? webDist : undefined,
-  );
+  const app = createApp();
   server = app.listen(env.port, () => {
     logger.info({ port: env.port, nodeEnv: env.nodeEnv }, 'API server listening');
   });

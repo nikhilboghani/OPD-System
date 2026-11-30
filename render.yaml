@@ -5,7 +5,7 @@ services:
     plan: free
     region: singapore
     branch: master
-    buildCommand: npm ci --include=dev && VITE_API_BASE_URL=/api/v1 npm run build --workspace @proctology-opd/web && npm run build --workspace @proctology-opd/api
+    buildCommand: npm ci --include=dev && npm run build --workspace @proctology-opd/api
     startCommand: npm run start --workspace @proctology-opd/api
     healthCheckPath: /api/v1/health
     autoDeployTrigger: commit

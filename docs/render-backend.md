@@ -1,6 +1,14 @@
-# Render Web and API Deployment
+# Render Backend Deployment
 
-The Render Blueprint in `render.yaml` builds the React app and Express API on the same web service. Open the service URL in a browser to sign in. The frontend uses `/api/v1` on the same origin so browsers can keep the refresh cookie.
+This repo includes a Render Blueprint at `render.yaml` for the API service.
+
+## Deploy the web frontend
+
+In the Render Dashboard, select **New → Blueprint**, connect `nikhilboghani/OPD-System`, and select `master`. Set **Blueprint Path** to `render-frontend.yaml` and deploy the `opd-system-web` static site.
+
+The frontend builds from the repository root and publishes `apps/web/dist`. Its `/api/v1/*` rewrite forwards requests to the live `opd-system-api` service so browser sessions can use the site's own origin. The second rewrite supports direct links such as `/login` and `/app/appointments`.
+
+Open the static site's URL from the Render Dashboard. Check `/login` and `/api/v1/health/ready`, then sign in and reload to confirm the session persists.
 
 ## Required Environment Values
 
@@ -8,30 +16,30 @@ Render will prompt for these `sync: false` values when creating the Blueprint:
 
 ```env
 MONGODB_URI=mongodb+srv://...
-CORS_ORIGIN=https://localhost
+CORS_ORIGIN=https://localhost,https://your-web-domain.com
 SYSTEM_ADMIN_PASSWORD=choose-a-strong-production-password
 ```
 
 Use MongoDB Atlas for `MONGODB_URI`; this project uses MongoDB, while Render's managed database offering is Postgres.
 
-Keep `https://localhost` for the Capacitor Android APK. The web app uses the service's own origin and needs no additional CORS entry.
+`https://localhost` is required for the Capacitor Android APK origin. The frontend Blueprint routes browser requests through the static site's own origin, so it needs no API CORS entry.
 
 ## Render Settings
 
-For a manually managed service, open its Render settings and use these values. Run the build from the repository root.
+If creating the service manually instead of from `render.yaml`, use:
 
 ```text
 Runtime: Node
 Branch: master
-Build Command: npm ci --include=dev && VITE_API_BASE_URL=/api/v1 npm run build --workspace @proctology-opd/web && npm run build --workspace @proctology-opd/api
+Build Command: npm ci --include=dev && npm run build --workspace @proctology-opd/api
 Start Command: npm run start --workspace @proctology-opd/api
 Health Check Path: /api/v1/health
 ```
 
-After deploying, open `https://opd-system-api.onrender.com/` and confirm that the sign-in page loads. Open `/login` directly to check browser routing and `/api/v1/health/ready` to check the database connection.
+After Render deploys, the API URL will look like:
 
 ```text
 https://opd-system-api.onrender.com/api/v1
 ```
 
-Use the absolute URL above for `VITE_API_BASE_URL` when building the Android APK.
+Put that value in `apps/web/.env` as `VITE_API_BASE_URL`, rebuild the APK, and then hand over the new APK.
