@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+
 import compression from 'compression';
 import cors from 'cors';
 import express from 'express';
@@ -12,7 +14,7 @@ import { requestIdMiddleware } from '@/shared/middleware/request-id.middleware';
 
 import { apiRouter } from './routes';
 
-export const createApp = () => {
+export const createApp = (webDist?: string) => {
   const app = express();
 
   app.use(helmet());
@@ -57,6 +59,17 @@ export const createApp = () => {
 
   app.use('/api/v1', apiRouter);
   app.use('/api/v1', notFoundMiddleware);
+
+  if (webDist) {
+    app.use(express.static(webDist));
+    app.get(
+      ['/', '/login', '/forgot-password', '/admin', '/admin/*', '/app', '/app/*'],
+      (_req, res) => {
+        res.sendFile(join(webDist, 'index.html'));
+      },
+    );
+  }
+
   app.use(errorMiddleware);
 
   return app;
