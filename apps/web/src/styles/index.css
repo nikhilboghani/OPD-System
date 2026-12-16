@@ -233,8 +233,13 @@ td {
 }
 
 .mobile-bottom-nav {
-  transform: translateZ(0);
-  -webkit-transform: translateZ(0);
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 40;
+  /* Keep the nav attached to the visual viewport while Android WebView scrolls. */
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 
 @media (max-width: 767px) {
