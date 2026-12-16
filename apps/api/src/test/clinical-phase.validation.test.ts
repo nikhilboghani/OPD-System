@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createAppointmentSchema } from '@/modules/appointments/appointment.validation';
-import { createClinicalSettingSchema } from '@/modules/clinical-settings/clinical-setting.validation';
+import { clinicalSettingChanges, createClinicalSettingSchema, updateClinicalSettingSchema } from '@/modules/clinical-settings/clinical-setting.validation';
 import { createPatientSchema } from '@/modules/patients/patient.validation';
 import { updateVisitSchema } from '@/modules/visits/visit.validation';
 
@@ -73,5 +73,22 @@ describe('clinical phase validation', () => {
 
     expect(result.success).toBe(true);
     expect(result.success ? result.data.body.description : undefined).toBeUndefined();
+  });
+});
+
+describe('editing clinical settings', () => {
+  it('only clears explicitly blank optional fields and keeps zero values', () => {
+    const { body } = updateClinicalSettingSchema.parse({
+      body: { description: '  ', defaultFrequencyId: '', form: '', defaultCharge: '', displayOrder: 0 },
+    });
+    expect(clinicalSettingChanges(body)).toEqual({
+      $set: { displayOrder: 0 },
+      $unset: { description: 1, defaultFrequencyId: 1, form: 1, defaultCharge: 1 },
+    });
+  });
+
+  it('preserves all other fields on status changes', () => {
+    const { body } = updateClinicalSettingSchema.parse({ body: { isActive: false } });
+    expect(clinicalSettingChanges(body)).toEqual({ $set: { isActive: false } });
   });
 });

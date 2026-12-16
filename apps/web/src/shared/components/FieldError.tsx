@@ -3,4 +3,8 @@ type FieldErrorProps = {
 };
 
 export const FieldError = ({ message }: FieldErrorProps) =>
-  message ? <p className="mt-1 text-xs font-medium text-rose-600">{message}</p> : null;
+  message ? (
+    <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
+      {message}
+    </p>
+  ) : null;

@@ -80,8 +80,7 @@ export const refresh: RequestHandler = async (req, res, next) => {
     const tokenHash = hashRefreshToken(refreshToken);
     const user = await UserModel.findOne({
       isActive: true,
-      'refreshSessions.tokenHash': tokenHash,
-      'refreshSessions.expiresAt': { $gt: new Date() },
+      refreshSessions: { $elemMatch: { tokenHash, expiresAt: { $gt: new Date() } } },
     });
 
     if (!user) {

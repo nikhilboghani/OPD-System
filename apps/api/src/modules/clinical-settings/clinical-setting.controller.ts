@@ -1,3 +1,4 @@
+import { clinicalSettingChanges } from '@/modules/clinical-settings/clinical-setting.validation';
 import type { RequestHandler } from 'express';
 import { Types } from 'mongoose';
 
@@ -152,7 +153,7 @@ export const updateClinicalSetting: RequestHandler = async (req, res, next) => {
     const settingType = req.params.settingType as ClinicalSettingType;
     const setting = await ClinicalSettingModel.findOneAndUpdate(
       { _id: req.params.settingId, clinicId, type: settingType },
-      req.body,
+      clinicalSettingChanges(req.body),
       { new: true, runValidators: true },
     );
 

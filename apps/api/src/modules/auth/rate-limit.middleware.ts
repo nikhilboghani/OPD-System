@@ -2,9 +2,8 @@ import type { RequestHandler } from 'express';
 
 import { AppError } from '@/shared/errors/AppError';
 
-const attempts = new Map<string, { count: number; resetAt: number }>();
-
 export const authRateLimit = (maxAttempts = 10, windowMs = 60_000): RequestHandler => {
+  const attempts = new Map<string, { count: number; resetAt: number }>();
   return (req, _res, next) => {
     const key = req.ip || 'unknown';
     const now = Date.now();

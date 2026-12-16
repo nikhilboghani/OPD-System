@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 
 import {
@@ -7,21 +7,18 @@ import {
   EditIcon,
   IconButton,
   SearchIcon,
-  ViewIcon,
+  ViewAction,
 } from '@/shared/components/IconButton';
-import { FieldError } from '@/shared/components/FieldError';
 import { Modal } from '@/shared/components/Modal';
 import { Loader, PageLoader } from '@/shared/components/Loader';
 import { Pagination } from '@/shared/components/Pagination';
-import { PhoneInput } from '@/shared/components/PhoneInput';
 import { PullToRefresh } from '@/shared/components/PullToRefresh';
-import { RequiredMark } from '@/shared/components/RequiredMark';
 import { useToastStore } from '@/shared/components/toast.store';
 import { getApiErrorMessage } from '@/shared/utils/api-error';
 import { getZodFieldErrors, type FieldErrors } from '@/shared/utils/form-validation';
 
 import { patientsApi, type CreatePatientInput, type Patient } from '../infrastructure/clinical.api';
-import { PatientPhotoField } from './PatientPhotoField';
+import { PatientFields } from './PatientFields';
 
 const pageSize = 8;
 const initialForm: CreatePatientInput = {
@@ -98,9 +95,6 @@ const cleanPatientPayload = (
 });
 
 const patientName = (patient: Patient) => `${patient.firstName} ${patient.lastName ?? ''}`.trim();
-const formInitials = (form: CreatePatientInput) =>
-  `${form.firstName?.trim().charAt(0) ?? ''}${form.lastName?.trim().charAt(0) ?? ''}`.toUpperCase() ||
-  'PT';
 
 export const PatientsPage = () => {
   const navigate = useNavigate();
@@ -248,36 +242,39 @@ export const PatientsPage = () => {
     <PullToRefresh onRefresh={load}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-base font-semibold text-slate-950 md:hidden">Patient Records</h2>
+          <h2 className="text-base font-bold tracking-tight text-slate-950 sm:text-2xl">
+            Patient directory
+          </h2>
         </div>
         <button
           aria-label="Add patient"
-          className="inline-flex h-10 items-center gap-2 rounded-md bg-teal-700 px-3 text-sm font-semibold text-white shadow-sm hover:bg-teal-800"
+          className="inline-flex h-11 items-center gap-2 rounded-md bg-brand-700 px-3 text-sm font-semibold text-white shadow-sm hover:bg-brand-800"
           onClick={openAdd}
           title="Add patient"
           type="button"
         >
-          <AddIcon /> <span className="hidden sm:inline">Add Patient</span>
+          <AddIcon /> <span>Add Patient</span>
         </button>
       </div>
       {isLoading ? (
-        <div className="mt-3 inline-flex items-center gap-2 rounded-md border border-teal-100 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-800">
+        <div className="mt-3 inline-flex items-center gap-2 rounded-md border border-brand-100 bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-800">
           <Loader className="size-4" label="Refreshing patients" />
           Refreshing patients
         </div>
       ) : null}
 
       <div className="mt-4 min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
-        <form className="grid grid-cols-[1fr_auto] gap-2" onSubmit={handleSearch}>
+        <form className="relative flex items-center" onSubmit={handleSearch}>
           <input
-            className="min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-            placeholder="Search by name, mobile or patient number..."
+            className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-11 text-sm focus:bg-white"
+            aria-label="Search by name, mobile or patient number"
+            placeholder="Name, mobile or patient number"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
           <button
             aria-label="Search patients"
-            className="grid h-10 w-10 place-items-center rounded-md border border-slate-300 bg-white text-slate-700"
+            className="absolute left-0 grid size-11 place-items-center rounded-xl text-slate-500 hover:text-brand-700"
             title="Search"
             type="submit"
           >
@@ -285,14 +282,14 @@ export const PatientsPage = () => {
           </button>
         </form>
 
-        <div className="mt-3 grid gap-2 md:hidden">
+        <div className="mt-2 divide-y divide-slate-200 md:hidden">
           {paginatedPatients.map((patient, index) => (
-            <article
-              className="min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white px-3 py-2.5 shadow-sm"
-              key={patient.id}
-            >
-              <div className="grid min-w-0 grid-cols-[3rem_minmax(0,1fr)_5rem] items-center gap-2.5">
-                <div className="grid h-12 w-12 place-items-center overflow-hidden rounded-full bg-cyan-100 text-sm font-bold text-teal-900 ring-1 ring-cyan-100">
+            <article className="flex min-w-0 items-center gap-1" key={patient.id}>
+              <Link
+                to={'/app/patients/' + patient.id}
+                className="flex min-w-0 flex-1 items-center gap-3 py-3 active:bg-brand-50"
+              >
+                <div className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-50 text-sm font-bold text-brand-900 ring-1 ring-brand-100">
                   {patient.profilePhoto ? (
                     <img
                       alt={patientName(patient)}
@@ -307,36 +304,33 @@ export const PatientsPage = () => {
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h2 className="min-w-0 truncate text-sm font-semibold leading-5 text-slate-950">
+                  <h2 className="min-w-0 wrap-anywhere text-base font-semibold leading-5 text-slate-950">
                     {patientName(patient)}
                   </h2>
-                  <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
-                    <span className="shrink-0 rounded-md bg-teal-50 px-1.5 py-0.5 text-[11px] font-semibold text-teal-800">
+                  <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-medium text-brand-800 wrap-anywhere">
                       {patient.patientNumber || `#${(currentPage - 1) * pageSize + index + 1}`}
                     </span>
                     <span className="min-w-0 truncate text-xs font-medium text-slate-600">
-                      {patient.age ?? '-'} Y | {patient.gender}
+                      {patient.age != null && patient.age + ' yr '}
+                      {patient.gender?.toLowerCase()}
                     </span>
                   </div>
-                  <p className="mt-1 truncate text-xs font-medium text-slate-600">
+                  <p className="mt-0.5 truncate text-sm font-medium text-slate-600">
                     {patient.mobile}
                   </p>
-                  <p className="mt-1 truncate text-xs text-slate-500">
-                    {patient.locality || patient.city || patient.address || 'No address'}
-                  </p>
+                  {(patient.locality || patient.city || patient.address) && (
+                    <p className="truncate text-xs text-slate-500">
+                      {patient.locality || patient.city || patient.address}
+                    </p>
+                  )}
                 </div>
-                <div className="flex justify-end gap-1">
-                  <IconButton
-                    label="Open patient"
-                    onClick={() => navigate(`/app/patients/${patient.id}`)}
-                    tone="primary"
-                  >
-                    <ViewIcon />
-                  </IconButton>
-                  <IconButton label="Edit patient" onClick={() => openEdit(patient)}>
-                    <EditIcon />
-                  </IconButton>
-                </div>
+              </Link>
+              <div className="flex shrink-0 items-center gap-1">
+                <ViewAction label="View patient" to={'/app/patients/' + patient.id} />
+                <IconButton label="Edit patient" onClick={() => openEdit(patient)} tone="primary">
+                  <EditIcon />
+                </IconButton>
               </div>
             </article>
           ))}
@@ -351,13 +345,13 @@ export const PatientsPage = () => {
         </div>
 
         <div className="mt-4 hidden overflow-x-auto border-y border-slate-200 md:block">
-          <table className="w-full min-w-[760px] text-left text-[13px]">
+          <table className="w-full min-w-[640px] text-left text-sm [&_td]:align-middle [&_td]:border-b [&_td]:border-slate-100">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
               <tr>
-                <th className="w-16 px-3 py-3">Sr No</th>
-                <th className="px-3 py-2.5">Patient Number</th>
+                <th className="w-12 px-3 py-3">#</th>
+                <th className="px-3 py-2.5">Patient ID</th>
                 <th className="px-3 py-2.5">Name</th>
-                <th className="px-3 py-2.5">Age/Gender</th>
+                <th className="px-3 py-2.5">Age / Gender</th>
                 <th className="px-3 py-2.5">Mobile</th>
                 <th className="px-3 py-2.5">Actions</th>
               </tr>
@@ -368,20 +362,39 @@ export const PatientsPage = () => {
                   <td className="px-3 py-2.5 font-medium text-slate-500">
                     {(currentPage - 1) * pageSize + index + 1}
                   </td>
-                  <td className="px-3 py-2.5 font-semibold">{patient.patientNumber}</td>
-                  <td className="px-3 py-2.5">{patientName(patient)}</td>
+                  <td className="px-3 py-3 font-medium text-brand-700">{patient.patientNumber}</td>
+                  <td className="px-3 py-3">
+                    <Link
+                      to={'/app/patients/' + patient.id}
+                      className="flex items-center gap-3 font-semibold hover:text-brand-700"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-50 text-xs text-brand-800"
+                      >
+                        {patient.profilePhoto ? (
+                          <img
+                            alt=""
+                            className="size-9 rounded-full object-cover"
+                            src={patient.profilePhoto}
+                          />
+                        ) : (
+                          <>
+                            {patient.firstName.charAt(0)}
+                            {patient.lastName?.charAt(0)}
+                          </>
+                        )}
+                      </span>
+                      {patientName(patient)}
+                    </Link>
+                  </td>
                   <td className="px-3 py-2.5">
                     {patient.age ?? '-'} / {patient.gender}
                   </td>
                   <td className="px-3 py-2.5">{patient.mobile}</td>
                   <td className="px-3 py-2.5">
                     <div className="flex items-center gap-1.5">
-                      <IconButton
-                        label="Open patient"
-                        onClick={() => navigate(`/app/patients/${patient.id}`)}
-                      >
-                        <ViewIcon />
-                      </IconButton>
+                      <ViewAction label="View patient" to={'/app/patients/' + patient.id} />
                       <IconButton
                         label="Edit patient"
                         onClick={() => openEdit(patient)}
@@ -417,182 +430,15 @@ export const PatientsPage = () => {
       {modal === 'ADD' || modal === 'EDIT' ? (
         <Modal title={modal === 'ADD' ? 'Add Patient' : 'Edit Patient'} onClose={closeModal}>
           <form noValidate onSubmit={handleSubmit}>
-            <div className="grid gap-4 lg:grid-cols-2">
-              <div className="lg:col-span-2">
-                <PatientPhotoField
-                  initials={formInitials(form)}
-                  name={`${form.firstName} ${form.lastName ?? ''}`.trim() || 'Patient'}
-                  onChange={(value) => updateField('profilePhoto', value)}
-                  onError={(message) =>
-                    setFieldErrors((current) => ({ ...current, profilePhoto: message }))
-                  }
-                  value={form.profilePhoto}
-                />
-                <FieldError message={fieldErrors.profilePhoto} />
-              </div>
-              <label className="text-sm font-medium text-slate-700">
-                First Name <RequiredMark />
-                <input
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-                  value={form.firstName}
-                  onChange={(event) => updateField('firstName', event.target.value)}
-                />
-                <FieldError message={fieldErrors.firstName} />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Last Name
-                <input
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-                  value={form.lastName ?? ''}
-                  onChange={(event) => updateField('lastName', event.target.value)}
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Mobile <RequiredMark />
-                <div className="mt-1">
-                  <PhoneInput
-                    value={form.mobile}
-                    onChange={(value) => updateField('mobile', value)}
-                  />
-                </div>
-                <FieldError message={fieldErrors.mobile} />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Alternate Mobile
-                <div className="mt-1">
-                  <PhoneInput
-                    value={form.alternateMobile ?? ''}
-                    onChange={(value) => updateField('alternateMobile', value)}
-                  />
-                </div>
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Email
-                <input
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-                  value={form.email ?? ''}
-                  onChange={(event) => updateField('email', event.target.value)}
-                />
-                <FieldError message={fieldErrors.email} />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Gender <RequiredMark />
-                <select
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-                  value={form.gender}
-                  onChange={(event) => updateField('gender', event.target.value)}
-                >
-                  <option>MALE</option>
-                  <option>FEMALE</option>
-                  <option>OTHER</option>
-                </select>
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Age
-                <input
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-                  max="130"
-                  min="0"
-                  type="number"
-                  value={form.age ?? ''}
-                  onChange={(event) =>
-                    updateField('age', event.target.value ? Number(event.target.value) : undefined)
-                  }
-                />
-                <FieldError message={fieldErrors.age} />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Date of Birth
-                <input
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-                  type="date"
-                  value={form.dateOfBirth ?? ''}
-                  onChange={(event) => updateField('dateOfBirth', event.target.value)}
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Blood Group
-                <input
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-                  value={form.bloodGroup ?? ''}
-                  onChange={(event) => updateField('bloodGroup', event.target.value)}
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Occupation
-                <input
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-                  value={form.occupation ?? ''}
-                  onChange={(event) => updateField('occupation', event.target.value)}
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Locality
-                <input
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-                  value={form.locality ?? ''}
-                  onChange={(event) => updateField('locality', event.target.value)}
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                City
-                <input
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-                  value={form.city ?? ''}
-                  onChange={(event) => updateField('city', event.target.value)}
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                State
-                <input
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-                  value={form.state ?? ''}
-                  onChange={(event) => updateField('state', event.target.value)}
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Pincode
-                <input
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-                  value={form.pincode ?? ''}
-                  onChange={(event) => updateField('pincode', event.target.value)}
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Referred By
-                <input
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-                  value={form.referredBy ?? ''}
-                  onChange={(event) => updateField('referredBy', event.target.value)}
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Emergency Contact Name
-                <input
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-                  value={form.emergencyContactName ?? ''}
-                  onChange={(event) => updateField('emergencyContactName', event.target.value)}
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Emergency Contact Phone
-                <div className="mt-1">
-                  <PhoneInput
-                    value={form.emergencyContactPhone ?? ''}
-                    onChange={(value) => updateField('emergencyContactPhone', value)}
-                  />
-                </div>
-              </label>
-              <label className="text-sm font-medium text-slate-700 lg:col-span-2">
-                Address
-                <textarea
-                  className="mt-1 min-h-24 w-full rounded-md border border-slate-300 px-3 py-2"
-                  value={form.address ?? ''}
-                  onChange={(event) => updateField('address', event.target.value)}
-                />
-              </label>
-            </div>
-            <div className="mt-6 flex justify-end gap-2">
+            <PatientFields
+              form={form}
+              errors={fieldErrors}
+              update={updateField}
+              onPhotoError={(message) =>
+                setFieldErrors((current) => ({ ...current, profilePhoto: message }))
+              }
+            />
+            <div className="form-actions">
               <button
                 className="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold"
                 onClick={closeModal}
@@ -601,7 +447,7 @@ export const PatientsPage = () => {
                 Cancel
               </button>
               <button
-                className="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white"
+                className="rounded-md bg-brand-700 px-4 py-2 text-sm font-semibold text-white"
                 type="submit"
               >
                 Save Patient
@@ -631,7 +477,7 @@ export const PatientsPage = () => {
               Open Existing Patient
             </button>
             <button
-              className="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white"
+              className="rounded-md bg-brand-700 px-4 py-2 text-sm font-semibold text-white"
               onClick={() => void submitPatient(true)}
               type="button"
             >

@@ -75,6 +75,25 @@ export const createClinicalSettingSchema = z.object({
 
 export const updateClinicalSettingSchema = z.object({
   body: createClinicalSettingSchema.shape.body.extend({
+    form: z.preprocess(trimOptional, createClinicalSettingSchema.shape.body.shape.form),
+    allergyType: z.preprocess(trimOptional, createClinicalSettingSchema.shape.body.shape.allergyType),
+    defaultFrequencyId: z.preprocess(trimOptional, objectIdSchema.optional()),
     isActive: z.boolean().optional(),
   }),
 });
+
+export const clinicalSettingChanges = (body: z.infer<typeof updateClinicalSettingSchema>['body']) => {
+  // Optional fields sent as blank are distinct from omitted fields in a partial update.
+  const clearable = new Set([
+    'description', 'displayOrder', 'allergyType', 'genericName', 'strength', 'form',
+    'defaultDosage', 'defaultFrequencyId', 'defaultDuration', 'defaultInstruction',
+    'category', 'defaultCharge', 'followUpDays',
+  ]);
+  const entries = Object.entries(body);
+  const $set = Object.fromEntries(entries.filter(([, value]) => value !== undefined));
+  const $unset = Object.fromEntries(
+    entries.filter(([key, value]) => value === undefined && clearable.has(key)).map(([key]) => [key, 1]),
+  );
+
+  return Object.keys($unset).length ? { $set, $unset } : { $set };
+};

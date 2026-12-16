@@ -9,7 +9,7 @@ type DonutChartProps = {
   totalLabel: string;
 };
 
-type ColumnChartProps = {
+type BarChartProps = {
   data: ChartDatum[];
 };
 
@@ -19,9 +19,9 @@ export const DonutChart = ({ data, totalLabel }: DonutChartProps) => {
   let offset = 0;
 
   return (
-    <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-      <svg className="h-44 w-44 shrink-0" viewBox="0 0 100 100">
-        <circle cx="50" cy="50" fill="none" r="38" stroke="#e2e8f0" strokeWidth="12" />
+    <div className="flex flex-wrap items-center justify-center gap-4">
+      <svg className="size-32 shrink-0 xl:size-40" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" fill="none" r="38" stroke="#edf2f5" strokeWidth="10" />
         {data.map((item) => {
           const length = total > 0 ? (item.value / total) * circumference : 0;
           const dashOffset = offset;
@@ -37,8 +37,8 @@ export const DonutChart = ({ data, totalLabel }: DonutChartProps) => {
               stroke={item.color}
               strokeDasharray={`${length} ${circumference - length}`}
               strokeDashoffset={dashOffset}
-              strokeLinecap="round"
-              strokeWidth="12"
+              strokeLinecap="butt"
+              strokeWidth="10"
               transform="rotate(-90 50 50)"
             />
           );
@@ -50,11 +50,11 @@ export const DonutChart = ({ data, totalLabel }: DonutChartProps) => {
           {totalLabel}
         </text>
       </svg>
-      <div className="min-w-0 flex-1 space-y-3">
+      <div className="min-w-36 flex-1 space-y-3">
         {data.map((item) => (
           <div className="flex items-center justify-between gap-3 text-sm" key={item.label}>
             <span className="flex items-center gap-2 text-slate-600">
-              <span className="h-3 w-3 rounded-full" style={{ backgroundColor: item.color }} />
+              <span className="size-2.5 rounded-full" style={{ backgroundColor: item.color }} />
               {item.label}
             </span>
             <span className="font-semibold">{item.value}</span>
@@ -65,32 +65,28 @@ export const DonutChart = ({ data, totalLabel }: DonutChartProps) => {
   );
 };
 
-export const ColumnChart = ({ data }: ColumnChartProps) => {
+export const BarChart = ({ data }: BarChartProps) => {
   const max = Math.max(...data.map((item) => item.value), 1);
 
   return (
-    <div className="h-64">
-      <div className="flex h-52 items-end gap-4 border-b border-slate-200 px-2">
-        {data.map((item) => (
-          <div className="flex flex-1 flex-col items-center gap-2" key={item.label}>
-            <span className="text-sm font-semibold">{item.value}</span>
+    <div className="space-y-4">
+      {data.map((item, index) => (
+        <div
+          key={index}
+          className="grid grid-cols-[minmax(0,2fr)_3fr_auto] items-center gap-3 text-sm"
+        >
+          <span className="truncate font-medium text-slate-600" title={item.label}>
+            {item.label}
+          </span>
+          <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
             <div
-              className="w-full max-w-16 rounded-t-md"
-              style={{
-                backgroundColor: item.color,
-                height: `${Math.max(10, (item.value / max) * 160)}px`,
-              }}
+              className="h-full rounded-full"
+              style={{ backgroundColor: item.color, width: (item.value / max) * 100 + '%' }}
             />
           </div>
-        ))}
-      </div>
-      <div className="mt-3 grid gap-2" style={{ gridTemplateColumns: `repeat(${data.length}, minmax(0, 1fr))` }}>
-        {data.map((item) => (
-          <p className="truncate text-center text-xs font-medium text-slate-500" key={item.label}>
-            {item.label}
-          </p>
-        ))}
-      </div>
+          <span className="min-w-5 text-right font-bold tabular-nums">{item.value}</span>
+        </div>
+      ))}
     </div>
   );
 };

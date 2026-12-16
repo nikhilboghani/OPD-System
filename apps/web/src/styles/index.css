@@ -1,31 +1,56 @@
 @import 'tailwindcss';
 
+@layer components {
+  .search-select {
+    display: flex;
+  }
+}
+
 @theme {
-  --color-teal-50: #ecfeff;
-  --color-teal-100: #cffafe;
-  --color-teal-200: #a5f3fc;
-  --color-teal-500: #14b8a6;
-  --color-teal-600: #0f8f95;
-  --color-teal-700: #0f8f95;
-  --color-teal-800: #0b6870;
-  --color-slate-50: #f8fafc;
-  --color-slate-200: #e2e8f0;
-  --color-slate-300: #cbd5e1;
-  --color-slate-400: #94a3b8;
-  --color-slate-600: #475569;
-  --color-slate-950: #0f172a;
+  --font-sans: 'DM Sans Variable', system-ui, sans-serif;
+  --color-brand-50: #e4faf5;
+  --color-brand-100: #c7f5e9;
+  --color-brand-200: #97ebd9;
+  --color-brand-300: #58d9c5;
+  --color-brand-400: #22bead;
+  --color-brand-500: #06a494;
+  --color-brand-600: #008477;
+  --color-brand-700: #006d66;
+  --color-brand-800: #005953;
+  --color-brand-900: #004548;
+  --color-brand-950: #062f34;
+  --color-brand-glow: #18d6abbb;
+  --color-brand-thread: #ffdc9365;
+  --color-slate-50: #f3f8f8;
+  --color-slate-100: #eaf1f2;
+  --color-slate-200: #dbe6e8;
+  --color-slate-300: #bdced2;
+  --color-slate-400: #8592aa;
+  --color-slate-500: #506478;
+  --color-slate-600: #47566f;
+  --color-slate-700: #374660;
+  --color-slate-800: #2a3851;
+  --color-slate-900: #202e47;
+  --color-slate-950: #102c35;
+  --color-emerald-500: #159679;
+  --color-emerald-700: #246a55;
+  --color-amber-500: #e49a30;
+  --color-rose-600: #bd3c54;
+  --radius-md: 0.6rem;
+  --radius-lg: 0.95rem;
+  --shadow-sm: 0 2px 4px #24376808, 0 5px 16px #24376808;
 }
 
 * {
   box-sizing: border-box;
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-color: var(--color-slate-300) transparent;
 }
 
 html {
   min-width: 320px;
   min-height: 100%;
-  background: #f8fafc;
+  background: var(--color-slate-50);
   overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
@@ -41,12 +66,12 @@ html {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--color-slate-300);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--color-slate-400);
 }
 
 body {
@@ -56,18 +81,10 @@ body {
   overflow-x: hidden;
   overscroll-behavior-y: none;
   -webkit-font-smoothing: antialiased;
-  font-family:
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    sans-serif;
-  color: #0f172a;
-  background:
-    radial-gradient(circle at top left, rgba(20, 184, 166, 0.08), transparent 28rem),
-    linear-gradient(180deg, #f8fafc 0%, #eef7f8 100%);
+  font-family: var(--font-sans);
+  accent-color: var(--color-brand-700);
+  color: var(--color-slate-950);
+  background: var(--color-slate-50);
 }
 
 #root {
@@ -77,15 +94,71 @@ body {
 
 input::placeholder,
 textarea::placeholder {
-  color: #94a3b8;
+  color: #677580;
   opacity: 1;
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
+button:enabled,
+select:enabled {
+  cursor: pointer;
+}
+
+@media screen {
+  .app-root :where(input, select, textarea):enabled:focus {
+    border-color: var(--color-brand-600);
+    outline: 3px solid var(--color-brand-100);
+    outline-offset: 0;
+  }
+
+  .app-root {
+    --shadow-sm: 0 2px 4px rgb(36 55 104 / 3%), 0 6px 20px rgb(36 55 104 / 3%);
+    --radius-lg: 0.95rem;
+    --radius-md: 0.625rem;
+  }
+
+  .app-root form label {
+    min-width: 0;
+  }
+  .app-root
+    form
+    :where(
+      input:not([type='checkbox'], [type='radio'], [type='file'], [type='hidden']),
+      select,
+      .search-select
+    ) {
+    min-height: 44px;
+  }
+  .app-root form label > .search-select {
+    margin-top: 0.25rem;
+  }
+  .app-root form :where(input, textarea, .search-select) {
+    font-weight: 400;
+    color: var(--color-slate-950);
+  }
+  .app-root form label:focus-within {
+    color: var(--color-brand-800);
+  }
+  .app-root form label:has([role='alert']) :is(input, textarea, .search-select) {
+    border-color: var(--color-rose-600);
+  }
+  .app-content button.bg-brand-700 {
+    box-shadow:
+      inset 0 1px 0 #ffffff30,
+      0 3px 7px color-mix(in srgb, var(--color-brand-700) 15%, transparent);
+  }
+
+  .app-content thead th {
+    letter-spacing: 0.035em;
+    background-color: var(--color-slate-50);
+  }
+
+  .app-content tbody tr:hover {
+    background-color: var(--color-brand-50);
+  }
+
+  .app-content h2 {
+    letter-spacing: -0.025em;
+  }
 }
 
 button {
@@ -115,7 +188,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid #14b8a6;
+  outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;
 }
 
@@ -143,11 +216,20 @@ td {
   display: none;
 }
 
+.dashboard-banner {
+  background:
+    radial-gradient(ellipse 52% 170% at 100% 125%, var(--color-brand-glow), transparent 76%),
+    linear-gradient(
+      108deg,
+      var(--color-brand-950),
+      var(--color-brand-800) 55%,
+      var(--color-brand-600)
+    );
+}
+
 .app-root {
   position: relative;
-  background:
-    linear-gradient(180deg, #ffffff 0, #f8fafc 4.5rem),
-    linear-gradient(180deg, #f8fafc 0%, #eef7f8 100%);
+  background: var(--color-slate-50);
 }
 
 .mobile-bottom-nav {
@@ -156,11 +238,7 @@ td {
 }
 
 @media (max-width: 767px) {
-  body {
-    background: #eef7f8;
-  }
-
-  input,
+  input:not([type='checkbox'], [type='radio'], [type='hidden']),
   select,
   textarea {
     min-height: 44px;
@@ -173,9 +251,65 @@ td {
 
   .app-root {
     min-height: 100dvh;
-    background:
-      linear-gradient(180deg, #ffffff 0, #f8fafc 5rem),
-      linear-gradient(180deg, #f8fafc 0%, #eef7f8 100%);
+    background: var(--color-slate-50);
+  }
+}
+
+/* The mobile browser toolbar can make 100vh taller than the visible login screen. */
+body:has(.auth-layout),
+#root:has(.auth-layout) {
+  min-height: 100dvh;
+}
+
+.auth-layout {
+  padding-block: max(1.25rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(ellipse at 95% 0%, #fff3d9, transparent 43%),
+    radial-gradient(ellipse at 0% 100%, #8be4d2, transparent 48%),
+    linear-gradient(155deg, #e2f8f4, #f8fcfa 48%, #b0ebde);
+}
+
+.auth-panel {
+  box-shadow:
+    0 1px 3px #003c3910,
+    0 18px 60px -16px #00595336;
+}
+
+.auth-layout :is(button[type='submit'], .auth-panel > a) {
+  background-image: linear-gradient(110deg, #008175, transparent);
+  box-shadow: 0 6px 16px #006d6626;
+}
+
+@media (height < 38rem) {
+  .auth-layout {
+    gap: 1rem;
+    padding-block: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-bottom));
+  }
+  .auth-panel {
+    padding-block: 1.25rem;
+  }
+  .auth-layout form > :is(div, button) {
+    margin-top: 1rem;
+  }
+  .auth-layout h1 {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+  .auth-layout :is(input, button[type='submit']) {
+    height: 2.75rem;
+  }
+}
+
+@media (height < 29rem) and (width >= 40rem) {
+  .auth-layout {
+    flex-direction: row;
+    gap: 5vw;
+  }
+  .auth-panel {
+    max-width: 60vw;
+  }
+  .auth-layout form > p {
+    display: none;
   }
 }
 
@@ -210,5 +344,147 @@ td {
     min-height: auto;
     margin: 0 auto;
     box-shadow: none !important;
+  }
+}
+
+@layer components {
+  .modal-body .form-actions {
+    @apply sticky bottom-0 z-[5] -mx-3.5 -mb-3.5 mt-4 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white px-3.5 py-3 sm:-mx-5 sm:-mb-5 sm:px-5;
+  }
+  .modal-body :where(input:not([type='checkbox'], [type='radio'], [type='file'])) {
+    min-height: 44px;
+  }
+}
+
+.search-select-query:focus-visible {
+  outline: none;
+}
+.modal-body :is(input, textarea, .search-select, summary) {
+  scroll-margin-block: 5rem;
+}
+
+.modal-body .search-select,
+.modal-body .form-actions button {
+  min-height: 44px;
+}
+
+body:has(.clinic-modal) {
+  overflow: hidden;
+}
+@media (max-width: 639px) {
+  .clinic-modal {
+    padding: env(safe-area-inset-top) 0 0;
+  }
+  .clinic-modal > section {
+    max-height: calc(100dvh - env(safe-area-inset-top));
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    scroll-padding-block: 1rem;
+  }
+  .clinic-modal > section:has(form) {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .modal-body {
+    padding-inline: 1rem;
+  }
+  .modal-body .form-actions {
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+  }
+  .modal-body .form-actions button {
+    flex: 1;
+    border-radius: 0.75rem;
+  }
+  .modal-body .form-actions button[type='submit'] {
+    flex: 1.7;
+  }
+  .modal-body :is(input, textarea, .search-select) {
+    border-radius: 0.65rem;
+  }
+  .modal-body .search-select.rounded-l-md {
+    border-radius: 0.65rem 0 0 0.65rem;
+  }
+  .modal-body input.rounded-r-md {
+    border-radius: 0 0.65rem 0.65rem 0;
+  }
+  .modal-body label {
+    min-width: 0;
+  }
+  .visit-workspace :is(input, textarea, .search-select) {
+    scroll-margin-block: 8rem;
+  }
+  .visit-workspace input[type='checkbox'] {
+    width: 1.2rem;
+    height: 1.2rem;
+    accent-color: var(--color-brand-700);
+  }
+  .visit-actions button {
+    font-size: 0.875rem;
+    border-radius: 0.75rem;
+  }
+  .visit-actions button[type='submit'],
+  .visit-actions button.bg-brand-700 {
+    flex: 1;
+  }
+  .visit-actions button.bg-brand-700 {
+    flex: 1.25;
+  }
+  .visit-actions > div > div {
+    width: 100%;
+  }
+}
+@media (max-width: 359px) {
+  .visit-actions button {
+    font-size: 0.75rem;
+    padding-inline: 0.25rem;
+  }
+  .visit-workspace nav[aria-label='Visit steps'] button {
+    font-size: 0.6875rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .clinic-modal button[aria-label='Close modal'] {
+    width: 44px;
+    height: 44px;
+  }
+  .clinic-modal .modal-body label > .search-select {
+    min-height: 44px;
+    margin-top: 0.25rem;
+  }
+  .clinic-modal .modal-body input:not([type='checkbox'], [type='radio'], [type='file']),
+  .clinic-modal textarea {
+    padding-inline: 0.625rem;
+  }
+  .visit-workspace summary {
+    min-height: 44px;
+  }
+  .app-content button.search-select {
+    min-height: 44px;
+  }
+}
+@media (max-height: 480px) and (max-width: 767px) {
+  .visit-workspace nav[aria-label='Visit steps'],
+  .clinic-modal .form-actions,
+  .visit-workspace .visit-actions {
+    position: static;
+  }
+  .clinic-modal > section {
+    scroll-padding-block: 2rem;
+  }
+}
+
+@layer components {
+  .patient-table :is(th, td) {
+    @apply px-2 py-2.5 align-middle sm:px-3 xl:px-4;
+  }
+  .patient-table td {
+    @apply border-t border-slate-100;
+  }
+  .patient-table thead th {
+    @apply py-3 font-semibold;
+  }
+  .patient-table > div button {
+    @apply min-h-11 min-w-11 sm:min-h-9 sm:min-w-9;
   }
 }

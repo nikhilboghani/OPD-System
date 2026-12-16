@@ -367,6 +367,22 @@ export type FollowUp = {
   followUpNotes?: string;
 };
 
+function cacheSetting(setting: ClinicalSetting) {
+  for (const activeOnly of [true, false]) {
+    const key = cacheKeys.clinicalSettings(setting.type, '', activeOnly);
+    const cached = getOfflineCache<ApiSuccessResponse<{ settings: ClinicalSetting[] }>>(key)
+      ?? getOfflineCache<ApiSuccessResponse<{ settings: ClinicalSetting[] }>>(
+        cacheKeys.clinicalSettings(setting.type, '', !activeOnly),
+      );
+    const settings = (cached?.data.settings ?? []).filter(
+      (entry) => entry.id !== setting.id && (!activeOnly || entry.isActive),
+    );
+    if (!activeOnly || setting.isActive) settings.unshift(setting);
+    settings.sort((a, b) => (a.displayOrder ?? -1) - (b.displayOrder ?? -1));
+    setOfflineCache(key, successResponse(cached?.message ?? 'Clinical settings', { settings }));
+  }
+}
+
 export const clinicalSettingsApi = {
   seedDefaults: async () => {
     const url = '/clinical-settings/seed-defaults';
@@ -411,14 +427,11 @@ export const clinicalSettingsApi = {
         type,
         isActive: true,
       };
-      const key = cacheKeys.clinicalSettings(type, '', true);
-      const cached = getOfflineCache<ApiSuccessResponse<{ settings: ClinicalSetting[] }>>(key);
-
       queueRequest('POST', url, input, `Create ${type.toLowerCase()} setting`, {
         entityType: 'clinical-setting',
         clientEntityId: setting.id,
       });
-      setOfflineCache(key, successResponse('Offline clinical settings', { settings: [setting, ...(cached?.data.settings ?? [])] }));
+      cacheSetting(setting);
 
       return successResponse('Clinical setting saved offline and queued for sync', { setting });
     };
@@ -433,9 +446,7 @@ export const clinicalSettingsApi = {
         input,
         { headers: authHeaders() },
       );
-      const key = cacheKeys.clinicalSettings(type, '', true);
-      const cached = getOfflineCache<ApiSuccessResponse<{ settings: ClinicalSetting[] }>>(key);
-      setOfflineCache(key, successResponse(cached?.message ?? 'Clinical settings', { settings: [response.data.setting, ...(cached?.data.settings ?? [])] }));
+      cacheSetting(response.data.setting);
       return response;
     } catch (error) {
       if (shouldUseOfflineFallback(error)) {
@@ -447,11 +458,14 @@ export const clinicalSettingsApi = {
   },
   update: async (type: SettingType, settingId: string, input: Partial<ClinicalSetting>) => {
     const url = `/clinical-settings/${type}/${settingId}`;
+    const body = Object.fromEntries(Object.entries(input).map(([key, value]) => [key, value ?? '']));
 
     const createOfflineResponse = () => {
-      const key = cacheKeys.clinicalSettings(type, '', true);
-      const cached = getOfflineCache<ApiSuccessResponse<{ settings: ClinicalSetting[] }>>(key);
-      const existing = cached?.data.settings.find((setting) => setting.id === settingId);
+      const existing = [false, true].map((activeOnly) =>
+        getOfflineCache<ApiSuccessResponse<{ settings: ClinicalSetting[] }>>(
+          cacheKeys.clinicalSettings(type, '', activeOnly),
+        )?.data.settings.find((setting) => setting.id === settingId),
+      ).find(Boolean);
       const setting: ClinicalSetting = {
         id: settingId,
         type,
@@ -460,14 +474,9 @@ export const clinicalSettingsApi = {
         ...input,
       };
 
-      queueRequest('PUT', url, input, `Update ${type.toLowerCase()} setting`);
+      queueRequest('PUT', url, body, `Update ${type.toLowerCase()} setting`);
 
-      if (cached) {
-        setOfflineCache(key, {
-          ...cached,
-          data: { settings: cached.data.settings.map((item) => (item.id === settingId ? setting : item)) },
-        });
-      }
+      cacheSetting(setting);
 
       return successResponse('Clinical setting update saved offline and queued for sync', { setting });
     };
@@ -477,21 +486,12 @@ export const clinicalSettingsApi = {
     }
 
     try {
-      const response = await httpClient.put<ApiSuccessResponse<{ setting: ClinicalSetting }>, Partial<ClinicalSetting>>(
+      const response = await httpClient.put<ApiSuccessResponse<{ setting: ClinicalSetting }>, typeof body>(
         url,
-        input,
+        body,
         { headers: authHeaders() },
       );
-      const key = cacheKeys.clinicalSettings(type, '', true);
-      const cached = getOfflineCache<ApiSuccessResponse<{ settings: ClinicalSetting[] }>>(key);
-
-      if (cached) {
-        setOfflineCache(key, {
-          ...cached,
-          data: { settings: cached.data.settings.map((item) => (item.id === settingId ? response.data.setting : item)) },
-        });
-      }
-
+      cacheSetting(response.data.setting);
       return response;
     } catch (error) {
       if (shouldUseOfflineFallback(error)) {

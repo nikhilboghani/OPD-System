@@ -6,7 +6,7 @@ type LoaderProps = {
 export const Loader = ({ className = '', label = 'Loading' }: LoaderProps) => (
   <div
     aria-label={label}
-    className={`size-5 animate-spin rounded-full border-2 border-slate-300 border-t-teal-600 ${className}`}
+    className={`size-5 animate-spin rounded-full border-2 border-slate-300 border-t-brand-600 ${className}`}
   />
 );
 

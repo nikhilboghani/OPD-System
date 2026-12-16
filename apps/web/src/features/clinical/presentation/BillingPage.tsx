@@ -1,6 +1,7 @@
+import { SearchSelect } from '@/shared/components/SearchSelect';
 import { useCallback, useEffect, useState } from 'react';
-import { FaArrowLeft, FaCreditCard, FaFileInvoiceDollar, FaPlus, FaPrint } from 'react-icons/fa';
-import { useNavigate, useParams } from 'react-router-dom';
+import { FaCreditCard, FaFileInvoiceDollar, FaPlus, FaPrint } from 'react-icons/fa';
+import { useParams } from 'react-router-dom';
 
 import { PageLoader } from '@/shared/components/Loader';
 import { Modal } from '@/shared/components/Modal';
@@ -32,7 +33,7 @@ const summarizeBills = (bills: Bill[]): BillingSummary =>
 
 export const BillingPage = () => {
   const { patientId } = useParams();
-  const navigate = useNavigate();
+
   const showError = useToastStore((state) => state.error);
   const showSuccess = useToastStore((state) => state.success);
   const [patient, setPatient] = useState<Patient>();
@@ -131,21 +132,12 @@ export const BillingPage = () => {
   return (
     <PullToRefresh className="min-w-0 space-y-3" onRefresh={load}>
       <div className="flex items-center justify-between gap-2">
-        <button
-          aria-label="Back to patient"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-slate-100 text-slate-700"
-          onClick={() => navigate(`/app/patients/${patientId}`)}
-          title="Back"
-          type="button"
-        >
-          <FaArrowLeft aria-hidden="true" />
-        </button>
         <h1 className="min-w-0 flex-1 truncate text-base font-semibold text-slate-900">
-          Billing - {patientTitle}
+          {patientTitle}
         </h1>
         <button
           aria-label="Print billing"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-teal-700 text-white"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-brand-700 text-white"
           onClick={() => window.print()}
           title="Print"
           type="button"
@@ -171,13 +163,13 @@ export const BillingPage = () => {
       <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
         <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2.5">
           <div className="flex min-w-0 items-center gap-2">
-            <FaFileInvoiceDollar className="shrink-0 text-teal-700" aria-hidden="true" />
+            <FaFileInvoiceDollar className="shrink-0 text-brand-700" aria-hidden="true" />
             <h2 className="truncate text-sm font-semibold">Invoices</h2>
           </div>
           {unbilledVisits.length ? (
             <button
               aria-label="Create invoice"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-teal-700 text-white"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-brand-700 text-white"
               onClick={() => setInvoiceVisit(unbilledVisits[0])}
               title="Create invoice"
               type="button"
@@ -210,7 +202,7 @@ export const BillingPage = () => {
                   {bill.due ? (
                     <button
                       aria-label="Record payment"
-                      className="grid h-9 w-9 place-items-center rounded-md border border-teal-700 text-teal-700"
+                      className="grid h-9 w-9 place-items-center rounded-md border border-brand-700 text-brand-700"
                       onClick={() => setPaymentBill(bill)}
                       title="Record payment"
                       type="button"
@@ -234,7 +226,8 @@ export const BillingPage = () => {
             autoFocus
             className="mt-3 h-10 w-full rounded-md border border-slate-300 px-3"
             min="0"
-            placeholder="Consultation charge"
+            aria-label="Consultation charge"
+            placeholder="Consultation charge in INR"
             type="number"
             value={charge}
             onChange={(event) => setCharge(event.target.value)}
@@ -248,7 +241,7 @@ export const BillingPage = () => {
               Cancel
             </button>
             <button
-              className="rounded-md bg-teal-700 px-3 py-2 text-sm font-semibold text-white"
+              className="rounded-md bg-brand-700 px-3 py-2 text-sm font-semibold text-white"
               onClick={() => void createInvoice()}
               type="button"
             >
@@ -270,25 +263,23 @@ export const BillingPage = () => {
               className="h-10 w-full rounded-md border border-slate-300 px-3"
               max={paymentBill.due}
               min="0.01"
-              placeholder="Amount"
+              aria-label="Payment amount"
+              placeholder="Amount in INR"
               type="number"
               value={payment.amount}
               onChange={(event) => setPayment({ ...payment, amount: event.target.value })}
             />
-            <select
-              className="h-10 w-full rounded-md border border-slate-300 px-3"
+            <SearchSelect
+              label="Payment method"
               value={payment.method}
-              onChange={(event) => setPayment({ ...payment, method: event.target.value })}
-            >
-              <option>CASH</option>
-              <option>CARD</option>
-              <option>UPI</option>
-              <option>BANK_TRANSFER</option>
-              <option>OTHER</option>
-            </select>
+              onChange={(nextValue) => setPayment({ ...payment, method: nextValue })}
+              options={['CASH', 'CARD', 'UPI', 'BANK_TRANSFER', 'OTHER']}
+              className="w-full rounded-md border border-slate-300 bg-white px-3"
+            />
             <input
               className="h-10 w-full rounded-md border border-slate-300 px-3"
-              placeholder="Note"
+              aria-label="Payment note"
+              placeholder="Payment reference or note"
               value={payment.note}
               onChange={(event) => setPayment({ ...payment, note: event.target.value })}
             />
@@ -302,7 +293,7 @@ export const BillingPage = () => {
               Cancel
             </button>
             <button
-              className="rounded-md bg-teal-700 px-3 py-2 text-sm font-semibold text-white"
+              className="rounded-md bg-brand-700 px-3 py-2 text-sm font-semibold text-white"
               onClick={() => void recordPayment()}
               type="button"
             >

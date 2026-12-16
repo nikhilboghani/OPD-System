@@ -1,3 +1,7 @@
+import { useRecordBack, useRecordBackHandler } from '@/shared/components/recordNavigation';
+import { SearchSelect } from '@/shared/components/SearchSelect';
+import { PatientHeader } from './PatientHeader';
+import { FiMapPin, FiUser, FiClipboard } from 'react-icons/fi';
 import {
   FormEvent,
   useCallback,
@@ -24,9 +28,9 @@ import {
   FaSearch,
   FaStethoscope,
 } from 'react-icons/fa';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
-import { AddIcon, CloseIcon, DeleteIcon } from '@/shared/components/IconButton';
+import { AddIcon, CloseIcon, DeleteIcon, ViewIcon } from '@/shared/components/IconButton';
 import { useAuthStore } from '@/features/auth/application/auth.store';
 import { FieldError } from '@/shared/components/FieldError';
 import { PageLoader } from '@/shared/components/Loader';
@@ -134,9 +138,6 @@ type PickerSheet =
 
 const titleForSetting = (setting: ClinicalSetting) =>
   setting.name ?? setting.medicineName ?? setting.advice ?? setting.code ?? '';
-const patientName = (patient: Patient) => `${patient.firstName} ${patient.lastName ?? ''}`.trim();
-const patientInitials = (patient: Patient) =>
-  `${patient.firstName[0] ?? ''}${patient.lastName?.[0] ?? ''}`.toUpperCase() || 'PT';
 const settingKey = (section: 'complaints' | 'diagnoses' | 'treatments' | 'advice') =>
   `${section}-custom`;
 const clinicalItemText = (
@@ -153,7 +154,14 @@ const clinicalItemText = (
     )
     .filter(Boolean)
     .join(', ') || '';
-const formatVisitDate = (date?: string) => (date ? new Date(date).toLocaleDateString() : '-');
+const formatVisitDate = (date?: string) =>
+  date
+    ? new Date(date).toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      })
+    : '-';
 const formatVisitDateTime = (date?: string) =>
   date
     ? new Date(date).toLocaleString(undefined, {
@@ -215,6 +223,13 @@ const drawStrokes = (
   });
 };
 
+const steps: Array<{ key: WorkspaceStep; label: string; shortLabel: string }> = [
+  { key: 'OBSERVATION', label: 'Observation', shortLabel: 'History' },
+  { key: 'EXAMINATION', label: 'Examination', shortLabel: 'Exam' },
+  { key: 'TREATMENT', label: 'Treatment', shortLabel: 'Treatment' },
+  { key: 'DOCUMENTS', label: 'Documents', shortLabel: 'Files' },
+];
+
 export const VisitWorkspacePage = () => {
   const { visitId } = useParams();
   const navigate = useNavigate();
@@ -230,7 +245,10 @@ export const VisitWorkspacePage = () => {
   });
   const [masters, setMasters] = useState<Record<string, ClinicalSetting[]>>({});
   const [form, setForm] = useState<VisitForm>(emptyForm);
-  const [step, setStep] = useState<WorkspaceStep>('OBSERVATION');
+  const [params, setParams] = useSearchParams();
+  const step =
+    steps.find((item) => item.key.toLowerCase() === params.get('step'))?.key ?? 'OBSERVATION';
+  const savedForm = useRef<VisitForm>(emptyForm);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [clinicalSearch] = useState<Record<ClinicalSection, string>>({
     complaints: '',
@@ -254,6 +272,7 @@ export const VisitWorkspacePage = () => {
   const [isChartCanvasOpen, setChartCanvasOpen] = useState(false);
   const [isDocumentSaving, setDocumentSaving] = useState(false);
   const [isSaving, setSaving] = useState(false);
+  const stepContent = useRef<HTMLFormElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const medicineRowRefs = useRef<Array<HTMLElement | null>>([]);
   const isDrawing = useRef(false);
@@ -307,7 +326,12 @@ export const VisitWorkspacePage = () => {
       );
       setAllergies(patientResponse.data.allergies);
       setPreviousVisits(
-        previousVisitsResponse.data.visits.filter((item) => item.id !== currentVisit.id),
+        previousVisitsResponse.data.visits
+          .filter((item) => item.id !== currentVisit.id)
+          .sort(
+            (a, b) =>
+              Date.parse(b.startedAt || b.createdAt) - Date.parse(a.startedAt || a.createdAt),
+          ),
       );
       setOptions(optionsResponse.data);
       setMasters({
@@ -322,7 +346,7 @@ export const VisitWorkspacePage = () => {
         EXAMINATION_PROCTOSCOPY: proctoscopy.data.settings,
         EXAMINATION_LOCATION: locations.data.settings,
       });
-      setForm({
+      const loadedForm: VisitForm = {
         historyNotes: currentVisit.historyNotes ?? '',
         examination: {
           generalNotes: String(currentVisit.examination?.generalNotes ?? ''),
@@ -359,7 +383,9 @@ export const VisitWorkspacePage = () => {
           followUpAfterDays: currentVisit.followUp?.followUpAfterDays,
           followUpNotes: currentVisit.followUp?.followUpNotes ?? '',
         },
-      });
+      };
+      savedForm.current = loadedForm;
+      setForm(loadedForm);
       setChartImageUrl(
         String(currentVisit.examination?.chartImageUrl || '/Perianal-Abscess_sematikus-abra.png'),
       );
@@ -383,6 +409,7 @@ export const VisitWorkspacePage = () => {
   }, [visitId, showError]);
 
   useEffect(() => {
+    window.scrollTo(0, 0);
     void load();
   }, [load]);
 
@@ -505,6 +532,7 @@ export const VisitWorkspacePage = () => {
         ? await visitsApi.complete(visitId, payload())
         : await visitsApi.update(visitId, payload());
       setVisit(response.data.visit);
+      savedForm.current = form;
       setChartDirty(false);
       if (showToast) {
         showSuccess(complete ? 'Visit completed successfully' : 'Visit saved successfully');
@@ -529,6 +557,10 @@ export const VisitWorkspacePage = () => {
     try {
       const response = await visitsApi.update(visitId, { documents });
       setVisit(response.data.visit);
+      savedForm.current = {
+        ...savedForm.current,
+        documents: response.data.visit.documents ?? documents,
+      };
       setForm((current) => ({ ...current, documents: response.data.visit.documents ?? documents }));
       showSuccess('Visit documents saved');
     } catch (error) {
@@ -591,7 +623,7 @@ export const VisitWorkspacePage = () => {
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, canvas.width, canvas.height);
     drawStrokes(context, chartStrokes);
-  }, [chartStrokes, isChartCanvasOpen]);
+  }, [chartStrokes, isChartCanvasOpen, step, visit?.status]);
 
   const chartPoint = (event: PointerEvent<HTMLCanvasElement>) => {
     const canvas = event.currentTarget;
@@ -639,6 +671,7 @@ export const VisitWorkspacePage = () => {
     try {
       const response = await visitsApi.update(visitId, payload(chartExamination));
       setVisit(response.data.visit);
+      savedForm.current = { ...form, examination: chartExamination };
       setForm((current) => ({ ...current, examination: chartExamination }));
       setChartDirty(false);
       showSuccess('Chart saved successfully');
@@ -853,7 +886,7 @@ export const VisitWorkspacePage = () => {
     <div className="grid grid-cols-4 gap-1 rounded-md bg-slate-100 p-1">
       {pickerModes.map((mode) => (
         <button
-          className={`h-8 rounded px-2 text-xs font-semibold ${activeMode === mode.key ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-600 hover:bg-white/70'}`}
+          className={`h-8 rounded px-2 text-xs font-semibold ${activeMode === mode.key ? 'bg-white text-brand-800 shadow-sm' : 'text-slate-600 hover:bg-white/70'}`}
           key={mode.key}
           onClick={() => onChange(mode.key)}
           type="button"
@@ -910,11 +943,11 @@ export const VisitWorkspacePage = () => {
     return (
       <div>
         <input
-          className="h-9 w-full rounded-md border border-slate-200 px-3 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+          className="h-9 w-full rounded-md border border-slate-200 px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
           onChange={(event) =>
             setExaminationSearch((current) => ({ ...current, [field]: event.target.value }))
           }
-          placeholder="Search to add..."
+          placeholder={'Search ' + label + ' findings'}
           type="search"
           value={search}
         />
@@ -922,7 +955,7 @@ export const VisitWorkspacePage = () => {
           <div className="mt-2 flex flex-wrap gap-2">
             {results.map((option) => (
               <button
-                className="h-8 rounded-md bg-slate-50 px-3 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-teal-50 hover:text-teal-800"
+                className="h-8 rounded-md bg-slate-50 px-3 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-brand-50 hover:text-brand-800"
                 key={option.id}
                 onClick={() => toggleExaminationFinding(field, option.id)}
                 type="button"
@@ -942,7 +975,7 @@ export const VisitWorkspacePage = () => {
               return (
                 <button
                   aria-label={`Remove ${option ? titleForSetting(option) : 'selected finding'}`}
-                  className="inline-flex h-8 items-center gap-2 rounded-md bg-teal-50 px-3 text-sm font-semibold text-teal-800"
+                  className="inline-flex h-8 items-center gap-2 rounded-md bg-brand-50 px-3 text-sm font-semibold text-brand-800"
                   key={id}
                   onClick={() => toggleExaminationFinding(field, id)}
                   title="Remove finding"
@@ -957,7 +990,7 @@ export const VisitWorkspacePage = () => {
         ) : null}
         {!options.length ? (
           <p className="mt-2 text-sm text-amber-700">
-            No masters found. Seed defaults from Clinical Settings.
+            No options available. Add entries in Clinical Settings.
           </p>
         ) : null}
       </div>
@@ -972,11 +1005,11 @@ export const VisitWorkspacePage = () => {
     const selectedMasterItems = form[section].filter((item) => item.masterId);
 
     return (
-      <section className="min-w-0 overflow-hidden bg-white px-3 py-3 sm:px-4">
+      <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-slate-800">{title}</h2>
           <button
-            className="inline-flex h-8 items-center gap-2 rounded-md bg-teal-100 px-3 text-sm font-semibold text-teal-800 hover:bg-teal-200"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-100 px-3 text-sm font-semibold text-brand-800 hover:bg-brand-200"
             onClick={() => openClinicalPicker(section, title, options)}
             type="button"
           >
@@ -985,7 +1018,7 @@ export const VisitWorkspacePage = () => {
         </div>
         <div className="mt-3 border-t border-slate-100 pt-3">
           <button
-            className="flex h-10 w-full items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 text-left text-sm font-medium text-slate-500 hover:border-teal-200 hover:bg-teal-50 hover:text-teal-800"
+            className="flex h-10 w-full items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 text-left text-sm font-medium text-slate-500 hover:border-brand-200 hover:bg-brand-50 hover:text-brand-800"
             onClick={() => openClinicalPicker(section, title, options)}
             type="button"
           >
@@ -993,7 +1026,7 @@ export const VisitWorkspacePage = () => {
           </button>
           {!options.length ? (
             <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-              No active {title.toLowerCase()} master found. You can still enter custom text.
+              No saved options for {title.toLowerCase()}. You can enter custom text.
             </div>
           ) : null}
           {selectedMasterItems.length ? (
@@ -1004,7 +1037,7 @@ export const VisitWorkspacePage = () => {
                 return (
                   <button
                     aria-label={`Remove ${master ? titleForSetting(master) : 'selected item'}`}
-                    className="inline-flex h-8 items-center gap-2 rounded-md bg-teal-50 px-3 text-sm font-semibold text-teal-800"
+                    className="inline-flex h-8 items-center gap-2 rounded-md bg-brand-50 px-3 text-sm font-semibold text-brand-800"
                     key={item.masterId}
                     onClick={() => toggleMasterItem(section, item.masterId!, false)}
                     title="Remove item"
@@ -1021,7 +1054,7 @@ export const VisitWorkspacePage = () => {
             {form[section].map((item, index) =>
               item.masterId ? null : (
                 <div
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 bg-slate-50 p-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl bg-slate-50 p-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
                   key={`${settingKey(section)}-${index}`}
                 >
                   <input
@@ -1057,35 +1090,46 @@ export const VisitWorkspacePage = () => {
     );
   };
 
+  const back = useRecordBack(visit ? '/app/patients/' + visit.patientId : '/app/patients');
+  const canLeave = () => {
+    if (isSaving || isDocumentSaving) return false;
+    return (
+      visit?.status !== 'IN_PROGRESS' ||
+      (!isChartDirty && JSON.stringify(form) === JSON.stringify(savedForm.current)) ||
+      window.confirm('Leave this visit and discard unsaved changes?')
+    );
+  };
+  const closeVisit = () => {
+    if (pickerSheet) setPickerSheet(undefined);
+    else if (isChartCanvasOpen) setChartCanvasOpen(false);
+    else if (canLeave()) back();
+  };
+  useRecordBackHandler(closeVisit);
   if (!visit || !patient) {
     return <PageLoader label="Loading visit" />;
   }
 
   const isCompleted = visit.status === 'COMPLETED';
+  const locked = visit.status !== 'IN_PROGRESS';
   const isDocumentsStep = step === 'DOCUMENTS';
   const canCompleteVisit = step === 'TREATMENT';
-  const steps: Array<{ key: WorkspaceStep; label: string; short: string }> = [
-    { key: 'OBSERVATION', label: 'Observation', short: 'O' },
-    { key: 'EXAMINATION', label: 'Examination', short: 'E' },
-    { key: 'TREATMENT', label: 'Treatment', short: 'T' },
-    { key: 'DOCUMENTS', label: 'Documents', short: 'D' },
-  ];
   const stepIndex = steps.findIndex((item) => item.key === step);
-  const activeAllergyText = allergies
+  const activeAllergies = allergies.filter((item) => item.isActive);
+  const activeAllergyText = activeAllergies
     .map((allergy) => allergy.customName ?? allergy.allergyMasterId)
     .filter(Boolean)
     .join(', ');
 
   const saveAndSetStep = async (targetStep: WorkspaceStep) => {
-    if (targetStep === step || isCompleted) {
-      setStep(targetStep);
-      return;
-    }
-
-    const saved = await saveVisit(false, false);
-    if (saved) {
-      setStep(targetStep);
-    }
+    if (targetStep === step) return;
+    if (isSaving || isDocumentSaving || (!locked && !(await saveVisit(false, false)))) return;
+    const next = new URLSearchParams(params);
+    if (targetStep === 'OBSERVATION') next.delete('step');
+    else next.set('step', targetStep.toLowerCase());
+    setParams(next, { replace: true });
+    const content = stepContent.current;
+    if (content && content.getBoundingClientRect().top < 120)
+      content.scrollIntoView({ block: 'start' });
   };
 
   const goToNextStep = async () => {
@@ -1103,34 +1147,37 @@ export const VisitWorkspacePage = () => {
   };
 
   const renderPreviousVisits = () => (
-    <aside className="h-fit rounded-lg border border-slate-200 bg-white px-3 py-3 xl:sticky xl:top-3 xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto">
-      <div className="sticky top-0 z-10 -mx-3 -mt-3 flex items-center justify-between gap-2 border-b border-slate-100 bg-white px-3 pb-2 pt-3">
+    <aside className="min-w-0 h-fit rounded-2xl border border-slate-200 bg-white px-3 py-3 shadow-sm xl:sticky xl:top-36 xl:max-h-[calc(100dvh-15rem)] xl:overflow-y-auto">
+      <div className="xl:sticky xl:top-0 xl:z-10 -mx-3 -mt-3 flex items-center justify-between gap-2 border-b border-slate-100 bg-white px-3 pb-2 pt-3">
         <h2 className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900">
-          <FaHistory className="text-slate-500" aria-hidden="true" /> Previous Visits
+          <FaHistory className="text-brand-700" aria-hidden="true" /> Other visits
         </h2>
         <button
-          className="rounded-md px-2 py-1 text-xs font-semibold text-teal-700 hover:bg-teal-50"
-          onClick={() => navigate(`/app/patients/${patient.id}`)}
+          className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs font-semibold text-brand-700 hover:bg-brand-50"
+          onClick={() => {
+            if (canLeave()) navigate(`/app/patients/${patient.id}`);
+          }}
           type="button"
         >
-          View All
+          <ViewIcon /> View all
         </button>
       </div>
       <label className="relative mt-3 block">
         <FaSearch
-          className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400"
+          className="pointer-events-none absolute left-3 top-4 h-3.5 w-3.5 text-slate-400"
           aria-hidden="true"
         />
         <input
-          className="h-9 w-full rounded-md border border-slate-200 pl-8 pr-3 text-xs outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+          aria-label="Search other visits"
+          className="h-11 w-full rounded-xl border border-slate-200 pl-8 pr-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
           onChange={(event) => setPreviousVisitSearch(event.target.value)}
-          placeholder="Search visits or medicines..."
+          placeholder="Search visits"
           type="search"
           value={previousVisitSearch}
         />
       </label>
       <div className="mt-2 divide-y divide-slate-100">
-        {filteredPreviousVisits.map((item, index) => {
+        {filteredPreviousVisits.map((item) => {
           const diagnosisText = clinicalItemText(item.diagnoses, masterOptions.diagnoses);
           const complaintText = clinicalItemText(item.complaints, masterOptions.complaints);
           const treatmentText =
@@ -1141,14 +1188,24 @@ export const VisitWorkspacePage = () => {
 
           return (
             <button
-              className={`w-full px-1.5 py-2.5 text-left text-xs hover:bg-slate-50 ${index === 0 ? 'bg-teal-50 text-teal-900' : ''}`}
+              className="w-full rounded-lg p-3 text-left text-sm wrap-anywhere hover:bg-brand-50"
               key={item.id}
-              onClick={() => navigate(`/app/visits/${item.id}`)}
+              title={'View visit ' + item.visitNumber}
+              onClick={() => {
+                if (canLeave()) navigate(`/app/visits/${item.id}`);
+              }}
               type="button"
             >
-              <span className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span className="flex flex-wrap items-center justify-between gap-2 text-xs text-brand-800">
                 <span>{formatVisitDate(item.createdAt)}</span>
                 <span>{item.visitNumber || item.visitType.replace('_', ' ')}</span>
+              </span>
+              <span className="mt-1 block text-xs font-medium text-slate-500">
+                {item.status === 'COMPLETED'
+                  ? 'Completed'
+                  : item.status === 'CANCELLED'
+                    ? 'Cancelled'
+                    : 'In progress'}
               </span>
               {diagnosisText ? (
                 <span className="mt-1 block break-words font-semibold text-slate-900">
@@ -1160,14 +1217,12 @@ export const VisitWorkspacePage = () => {
                   {complaintText}
                 </span>
               ) : null}
-              {treatmentText ? (
-                <span className="mt-1 flex items-center justify-between gap-2 text-[11px] text-slate-500">
-                  <span className="min-w-0 break-words">{treatmentText}</span>
-                  <FaArrowRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span className="mt-1 flex items-center justify-between gap-2 text-xs text-slate-500">
+                <span className="min-w-0 break-words">{treatmentText}</span>
+                <span className="shrink-0 text-slate-600">
+                  <ViewIcon />
                 </span>
-              ) : (
-                <FaArrowRight className="mt-1 h-3 w-3 text-slate-500" aria-hidden="true" />
-              )}
+              </span>
             </button>
           );
         })}
@@ -1181,17 +1236,182 @@ export const VisitWorkspacePage = () => {
     </aside>
   );
 
+  const renderRecordedStep = () => {
+    const exam = form.examination;
+    const follow = form.followUp;
+    const list = (items: ClinicalItem[] | undefined, settings: ClinicalSetting[]) =>
+      items
+        ?.map((item) =>
+          [
+            clinicalItemText([item], settings),
+            item.isPrimary ? 'Primary' : '',
+            item.duration,
+            item.notes,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        )
+        .filter(Boolean)
+        .join('\n');
+    const findings = (ids: string[], settings: ClinicalSetting[]) =>
+      ids
+        .map(
+          (id) =>
+            settings.find((option) => option.id === id)?.name ||
+            settings.find((option) => option.id === id)?.code ||
+            'Recorded finding',
+        )
+        .join(', ');
+    const rows: [string, string | undefined][] = [];
+    if (step === 'OBSERVATION') {
+      rows.push(
+        ['Reason for visit', visit.reasonForVisit],
+        ['Complaints', list(visit.complaints, masterOptions.complaints)],
+        ['History', visit.historyNotes],
+        [
+          'Allergies at visit',
+          allergies
+            .filter((item) => visit.allergyIds?.includes(item.id))
+            .map((item) => item.customName || item.allergyMasterId)
+            .join(', '),
+        ],
+      );
+    } else if (step === 'EXAMINATION') {
+      rows.push(
+        ['Diagnosis', list(visit.diagnoses, masterOptions.diagnoses)],
+        [
+          'Inspection',
+          [findings(exam.inspectionFindingIds, masterOptions.inspection), exam.inspectionNotes]
+            .filter(Boolean)
+            .join('\n'),
+        ],
+        [
+          'DRE',
+          [
+            exam.drePerformed ? 'Performed' : '',
+            findings(exam.dreFindingIds, masterOptions.dre),
+            exam.dreNotes,
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        ],
+        [
+          'Proctoscopy',
+          [
+            exam.proctoscopyPerformed ? 'Performed' : '',
+            findings(exam.proctoscopyFindingIds, masterOptions.proctoscopy),
+            exam.proctoscopyNotes,
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        ],
+        [
+          'Location',
+          [
+            exam.diagnosisLocationId &&
+              findings([exam.diagnosisLocationId], masterOptions.locations),
+            exam.diagnosisLocationNotes,
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        ],
+        ['Notes', exam.generalNotes],
+        ['Findings', exam.findings],
+      );
+    } else {
+      rows.push(
+        ['Treatment', list(visit.treatments, masterOptions.treatments)],
+        [
+          'Medicines',
+          visit.medicines
+            ?.map((item) =>
+              [
+                item.medicineName,
+                item.strength,
+                item.dosage,
+                item.frequencyText,
+                item.duration,
+                item.instruction,
+              ]
+                .filter(Boolean)
+                .join(' · '),
+            )
+            .join('\n'),
+        ],
+        ['Advice', list(visit.advice, masterOptions.advice)],
+        [
+          'Follow-up',
+          [
+            follow.followUpRequired ? 'Required' : '',
+            follow.followUpDate && formatVisitDate(follow.followUpDate),
+            follow.followUpAfterDays != null ? 'After ' + follow.followUpAfterDays + ' days' : '',
+            follow.followUpNotes,
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        ],
+      );
+    }
+    const recorded = rows.filter(([, value]) => value);
+    const hasChart = step === 'EXAMINATION' && Boolean(chartStrokes.length || exam.chartSavedAt);
+    return (
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <h2 className="bg-brand-50/70 px-4 py-4 text-base font-bold text-brand-900 sm:px-5">
+          {steps[stepIndex]?.label}
+        </h2>
+        <dl className="divide-y divide-slate-100 px-4 text-sm sm:px-5">
+          {recorded.map(([label, value]) => (
+            <div
+              key={label}
+              className="grid gap-1 py-4 sm:grid-cols-[minmax(8rem,25%)_1fr] sm:gap-4"
+            >
+              <dt className="font-medium text-slate-500">{label}</dt>
+              <dd className="leading-6 whitespace-pre-wrap wrap-anywhere">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {!recorded.length && !hasChart && (
+          <p className="p-6 text-center text-sm text-slate-500">
+            No details recorded for this step.
+          </p>
+        )}
+        {hasChart && (
+          <div className="p-4">
+            <h3 className="font-semibold">Saved chart</h3>
+            <img
+              alt="Examination reference"
+              className="mx-auto max-h-72 object-contain"
+              src={chartImageUrl}
+            />
+            <canvas
+              className="h-auto w-full rounded-lg border border-slate-200"
+              aria-label="Saved examination drawing"
+              ref={canvasRef}
+              width="900"
+              height="460"
+            />
+            {exam.chartSavedAt && (
+              <p className="mt-2 text-xs text-slate-500">
+                {formatVisitDateTime(exam.chartSavedAt)}
+              </p>
+            )}
+          </div>
+        )}
+      </section>
+    );
+  };
+
   const renderObservationStep = () => (
     <div className="space-y-3">
       <div id="observations">
         {renderClinicalSection('Complaints', 'complaints', masterOptions.complaints)}
       </div>
-      <section className="rounded-lg border border-slate-200 bg-white px-3 py-3 sm:px-4">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <h2 className="inline-flex items-center gap-2 text-base font-semibold text-slate-800">
-          <FaClipboardList className="text-slate-500" aria-hidden="true" /> History
+          <FaClipboardList className="text-brand-700" aria-hidden="true" /> History
         </h2>
         <textarea
-          className="mt-3 min-h-20 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+          className="mt-3 min-h-20 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
           placeholder="Past history, current illness, previous surgery, or relevant medical notes"
           value={form.historyNotes}
           onChange={(event) =>
@@ -1202,15 +1422,15 @@ export const VisitWorkspacePage = () => {
       <section className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-3 sm:px-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-rose-800">
-            Allergies <span className="font-normal text-rose-700">(Patient Level)</span>
+            Allergies <span className="font-normal text-rose-700">(Patient record)</span>
           </h2>
           <span className="rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-rose-600">
-            {allergies.length} recorded
+            {activeAllergies.length} recorded
           </span>
         </div>
         <div className="mt-2 flex flex-wrap gap-2">
-          {allergies.length ? (
-            allergies.map((allergy) => (
+          {activeAllergies.length ? (
+            activeAllergies.map((allergy) => (
               <label
                 className="inline-flex items-center gap-2 rounded-md bg-white px-3 py-2 text-sm text-rose-700"
                 key={allergy.id}
@@ -1240,9 +1460,9 @@ export const VisitWorkspacePage = () => {
 
   const renderExaminationStep = () => (
     <div className="grid gap-3 2xl:grid-cols-[minmax(0,1fr)_19rem]">
-      <section className="rounded-lg border border-slate-200 bg-white px-3 py-4 sm:px-5">
+      <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:px-5">
         <div className="flex items-start gap-3 border-b border-slate-100 pb-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-teal-50 text-teal-700">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700">
             <FaStethoscope aria-hidden="true" />
           </span>
           <div>
@@ -1254,14 +1474,14 @@ export const VisitWorkspacePage = () => {
         </div>
         <div className="mt-4 grid gap-4 xl:grid-cols-2">
           <div className="rounded-md border border-slate-200 bg-slate-50/70 p-4">
-            <p className="mb-1 text-xs font-bold uppercase tracking-wide text-teal-800">
+            <p className="mb-1 text-xs font-bold uppercase tracking-wide text-brand-800">
               01 · Inspection
             </p>
             <p className="mb-3 text-xs text-slate-500">Visible findings and external appearance</p>
             {renderFindingSearch('inspectionFindingIds', masterOptions.inspection, 'Inspection')}
             <input
               className="mt-3 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
-              placeholder="Additional notes (if any)..."
+              placeholder="Add inspection notes"
               value={form.examination.inspectionNotes}
               onChange={(event) =>
                 setForm((current) => ({
@@ -1274,7 +1494,7 @@ export const VisitWorkspacePage = () => {
           <div className="rounded-md border border-slate-200 bg-slate-50/70 p-4">
             <div className="mb-1 flex flex-wrap items-start justify-between gap-2">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-teal-800">02 · DRE</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-brand-800">02 · DRE</p>
                 <p className="mt-0.5 text-xs text-slate-500">Digital rectal examination findings</p>
               </div>
               <label className="inline-flex items-center gap-2 rounded-md bg-white px-2 py-1 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">
@@ -1294,7 +1514,7 @@ export const VisitWorkspacePage = () => {
             {renderFindingSearch('dreFindingIds', masterOptions.dre, 'DRE')}
             <input
               className="mt-3 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
-              placeholder="Additional notes (if any)..."
+              placeholder="Add DRE notes"
               value={form.examination.dreNotes}
               onChange={(event) =>
                 setForm((current) => ({
@@ -1307,7 +1527,7 @@ export const VisitWorkspacePage = () => {
           <div className="rounded-md border border-slate-200 bg-slate-50/70 p-4">
             <div className="mb-1 flex flex-wrap items-start justify-between gap-2">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-teal-800">
+                <p className="text-xs font-bold uppercase tracking-wide text-brand-800">
                   03 · Proctoscopy
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">
@@ -1333,28 +1553,29 @@ export const VisitWorkspacePage = () => {
             </div>
             {renderFindingSearch('proctoscopyFindingIds', masterOptions.proctoscopy, 'Proctoscopy')}
             <div className="mt-3 grid gap-2">
-              <select
-                className="h-10 rounded-md border border-slate-300 bg-white px-3 text-sm"
+              <SearchSelect
+                label="Location"
                 value={form.examination.diagnosisLocationId}
-                onChange={(event) =>
+                onChange={(nextValue) =>
                   setForm((current) => ({
                     ...current,
                     examination: {
                       ...current.examination,
-                      diagnosisLocationId: event.target.value,
+                      diagnosisLocationId: nextValue,
                     },
                   }))
                 }
-              >
-                <option value="">Select location</option>
-                {masterOptions.locations.map((location) => (
-                  <option key={location.id} value={location.id}>
-                    {titleForSetting(location)}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: '', label: 'Select location' },
+                  ...masterOptions.locations.map((location) => ({
+                    value: location.id,
+                    label: titleForSetting(location),
+                  })),
+                ]}
+                className="w-full rounded-md border border-slate-300 bg-white px-3"
+              />
               <input
-                className="h-10 rounded-md border border-slate-300 bg-white px-3 text-sm"
+                className="h-11 min-w-0 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
                 placeholder="Location notes (if any)..."
                 value={form.examination.diagnosisLocationNotes}
                 onChange={(event) =>
@@ -1381,7 +1602,7 @@ export const VisitWorkspacePage = () => {
             />
           </div>
           <div className="rounded-md border border-slate-200 bg-slate-50/70 p-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-teal-800">
+            <p className="text-xs font-bold uppercase tracking-wide text-brand-800">
               04 · Clinical impression
             </p>
             <p className="mb-3 mt-0.5 text-xs text-slate-500">
@@ -1413,18 +1634,18 @@ export const VisitWorkspacePage = () => {
         </div>
       </section>
       <div className="space-y-3">
-        <section className="rounded-lg border border-slate-200 bg-white px-3 py-3 sm:px-4">
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
             <div>
               <h2 className="inline-flex items-center gap-2 text-base font-semibold text-slate-800">
-                <FaNotesMedical className="text-teal-700" aria-hidden="true" /> Clinical Charting
+                <FaNotesMedical className="text-brand-700" aria-hidden="true" /> Clinical Charting
               </h2>
               <p className="mt-1 text-xs text-slate-500">
                 Explain the examination visually, then save the annotated chart with this visit.
               </p>
             </div>
             <button
-              className="inline-flex h-9 items-center gap-2 rounded-md border border-teal-700 px-3 text-sm font-semibold text-teal-800 hover:bg-teal-50"
+              className="inline-flex h-9 items-center gap-2 rounded-md border border-brand-700 px-3 text-sm font-semibold text-brand-800 hover:bg-brand-50"
               onClick={() => setChartCanvasOpen(true)}
               type="button"
             >
@@ -1513,7 +1734,7 @@ export const VisitWorkspacePage = () => {
                     Clear Marks
                   </button>
                   <button
-                    className="h-9 rounded-md bg-teal-700 px-3 text-sm font-semibold text-white hover:bg-teal-800 disabled:bg-slate-300"
+                    className="h-9 rounded-md bg-brand-700 px-3 text-sm font-semibold text-white hover:bg-brand-800 disabled:bg-slate-300"
                     disabled={isSaving || isCompleted}
                     onClick={() => void saveChart()}
                     type="button"
@@ -1535,7 +1756,7 @@ export const VisitWorkspacePage = () => {
         {renderClinicalSection('Treatment', 'treatments', masterOptions.treatments)}
       </div>
       <section
-        className="min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white px-3 py-3 sm:px-4"
+        className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:px-5"
         id="prescription"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
@@ -1548,7 +1769,7 @@ export const VisitWorkspacePage = () => {
             </p>
           </div>
           <button
-            className="inline-flex h-9 items-center gap-2 rounded-md bg-teal-100 px-3 text-sm font-semibold text-teal-800 hover:bg-teal-200"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-100 px-3 text-sm font-semibold text-brand-800 hover:bg-brand-200"
             onClick={addMedicineRow}
             type="button"
           >
@@ -1558,7 +1779,7 @@ export const VisitWorkspacePage = () => {
         <div className="mt-3 space-y-3">
           {form.medicines.map((medicine, index) => (
             <section
-              className="relative min-w-0 rounded-md border border-slate-200 bg-slate-50 p-3 pr-14"
+              className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-3"
               key={index}
               ref={(element) => {
                 medicineRowRefs.current[index] = element;
@@ -1568,7 +1789,7 @@ export const VisitWorkspacePage = () => {
                 <h3 className="text-sm font-semibold text-slate-800">Medicine {index + 1}</h3>
                 <button
                   aria-label={`Remove medicine ${index + 1}`}
-                  className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-md text-rose-700 hover:bg-rose-50"
+                  className="grid size-11 place-items-center rounded-md text-rose-700 hover:bg-rose-50"
                   onClick={() => removeRow('medicines', index)}
                   title="Remove medicine"
                   type="button"
@@ -1576,12 +1797,12 @@ export const VisitWorkspacePage = () => {
                   <DeleteIcon />
                 </button>
               </div>
-              <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(16rem,1.4fr)_minmax(0,0.8fr)_minmax(0,0.8fr)] 2xl:grid-cols-[minmax(18rem,1.5fr)_minmax(0,0.75fr)_minmax(0,0.75fr)_minmax(0,0.8fr)_minmax(0,1fr)]">
-                <div className="min-w-0 text-sm font-medium text-slate-700 lg:row-span-2 2xl:row-span-1">
+              <div className="grid min-w-0 grid-cols-2 gap-3 md:grid-cols-4">
+                <div className="min-w-0 text-sm font-medium text-slate-700 col-span-full md:col-span-2">
                   <span>Medicine</span>
                   <div className="mt-1">
                     <button
-                      className="flex min-h-9 w-full items-center justify-between gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-left text-sm hover:border-teal-300 hover:bg-teal-50"
+                      className="flex min-h-9 w-full items-center justify-between gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-left text-sm hover:border-brand-300 hover:bg-brand-50"
                       onClick={() => openMedicinePicker(index)}
                       type="button"
                     >
@@ -1598,7 +1819,7 @@ export const VisitWorkspacePage = () => {
                       medicineSearch[index] === '__CUSTOM__' ? (
                       <input
                         autoFocus={!medicine.medicineName}
-                        className="mt-1 h-9 w-full rounded-md border border-teal-300 px-2 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                        className="mt-1 h-9 w-full rounded-md border border-brand-300 px-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                         onChange={(event) =>
                           updateMedicine(index, {
                             ...medicine,
@@ -1616,7 +1837,7 @@ export const VisitWorkspacePage = () => {
                   Strength
                   <input
                     className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-sm"
-                    placeholder="Strength"
+                    placeholder="Value and unit"
                     value={medicine.strength ?? ''}
                     onChange={(event) =>
                       updateMedicine(index, { ...medicine, strength: event.target.value })
@@ -1627,7 +1848,7 @@ export const VisitWorkspacePage = () => {
                   Dosage
                   <input
                     className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-sm"
-                    placeholder="Dosage"
+                    placeholder="Dose and unit"
                     value={medicine.dosage}
                     onChange={(event) =>
                       updateMedicine(index, { ...medicine, dosage: event.target.value })
@@ -1639,7 +1860,7 @@ export const VisitWorkspacePage = () => {
                   Frequency
                   <input
                     className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-sm"
-                    placeholder="Frequency"
+                    placeholder="How often"
                     value={medicine.frequencyText}
                     onChange={(event) =>
                       updateMedicine(index, { ...medicine, frequencyText: event.target.value })
@@ -1651,7 +1872,7 @@ export const VisitWorkspacePage = () => {
                   Duration
                   <input
                     className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-sm"
-                    placeholder="Duration"
+                    placeholder="Time and unit"
                     value={medicine.duration}
                     onChange={(event) =>
                       updateMedicine(index, { ...medicine, duration: event.target.value })
@@ -1659,11 +1880,11 @@ export const VisitWorkspacePage = () => {
                   />
                   <FieldError message={fieldErrors[`medicine-${index}-duration`]} />
                 </label>
-                <label className="min-w-0 text-sm font-medium text-slate-700 lg:col-span-2 2xl:col-span-1">
+                <label className="min-w-0 text-sm font-medium text-slate-700 col-span-2">
                   Instruction
                   <input
                     className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-sm"
-                    placeholder="Instruction"
+                    placeholder="How to take it"
                     value={medicine.instruction ?? ''}
                     onChange={(event) =>
                       updateMedicine(index, { ...medicine, instruction: event.target.value })
@@ -1674,9 +1895,9 @@ export const VisitWorkspacePage = () => {
             </section>
           ))}
         </div>
-        <div className="mt-3 rounded-md border border-dashed border-teal-200 bg-teal-50/70 p-2">
+        <div className="mt-3 rounded-md border border-dashed border-brand-200 bg-brand-50/70 p-2">
           <button
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-white text-sm font-semibold text-teal-800 ring-1 ring-teal-200 hover:bg-teal-50"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-white text-sm font-semibold text-brand-800 ring-1 ring-brand-200 hover:bg-brand-50"
             onClick={addMedicineRow}
             type="button"
           >
@@ -1686,14 +1907,14 @@ export const VisitWorkspacePage = () => {
       </section>
       <div id="advice">{renderClinicalSection('Advice', 'advice', masterOptions.advice)}</div>
       <section
-        className="rounded-lg border border-slate-200 bg-white px-3 py-3 sm:px-4"
+        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
         id="follow-up"
       >
         <h2 className="inline-flex items-center gap-2 text-base font-semibold text-slate-800">
           <FaCalendarAlt className="text-slate-500" aria-hidden="true" /> Follow-Up
         </h2>
-        <div className="mt-3 grid gap-3 md:grid-cols-3">
-          <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+        <div className="mt-3 grid gap-3 min-[390px]:grid-cols-2 md:grid-cols-3">
+          <label className="col-span-full md:col-span-1 min-h-11 inline-flex items-center gap-2 text-sm font-medium text-slate-700">
             <input
               checked={form.followUp.followUpRequired}
               type="checkbox"
@@ -1712,6 +1933,7 @@ export const VisitWorkspacePage = () => {
               className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 text-sm"
               min="0"
               type="number"
+              placeholder="Number of days"
               value={form.followUp.followUpAfterDays ?? ''}
               onChange={(event) =>
                 setForm((current) => ({
@@ -1738,10 +1960,11 @@ export const VisitWorkspacePage = () => {
               }
             />
           </label>
-          <label className="text-sm font-medium text-slate-700 md:col-span-3">
+          <label className="text-sm font-medium text-slate-700 col-span-full">
             Notes
             <textarea
               className="mt-1 min-h-16 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              placeholder="What should be reviewed at follow-up?"
               value={form.followUp.followUpNotes}
               onChange={(event) =>
                 setForm((current) => ({
@@ -1757,7 +1980,7 @@ export const VisitWorkspacePage = () => {
   );
 
   const renderDocumentsStep = () => (
-    <section className="rounded-lg border border-slate-200 bg-white px-3 py-3 sm:px-4">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
         <div>
           <h2 className="inline-flex items-center gap-2 text-base font-semibold text-slate-800">
@@ -1769,18 +1992,18 @@ export const VisitWorkspacePage = () => {
         </div>
         <div className="flex flex-wrap gap-2">
           <label
-            aria-disabled={isDocumentSaving}
+            aria-disabled={isDocumentSaving || visit.status === 'CANCELLED'}
             className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm font-semibold ${
               isDocumentSaving
                 ? 'pointer-events-none border-slate-300 text-slate-400'
-                : 'border-teal-700 text-teal-800 hover:bg-teal-50'
+                : 'border-brand-700 text-brand-800 hover:bg-brand-50'
             }`}
           >
             <input
               accept="image/*"
               capture="environment"
               className="sr-only"
-              disabled={isDocumentSaving}
+              disabled={isDocumentSaving || visit.status === 'CANCELLED'}
               type="file"
               onChange={(event) => {
                 void addDocuments(event.target.files);
@@ -1790,17 +2013,17 @@ export const VisitWorkspacePage = () => {
             <FaCamera aria-hidden="true" /> Camera
           </label>
           <label
-            aria-disabled={isDocumentSaving}
+            aria-disabled={isDocumentSaving || visit.status === 'CANCELLED'}
             className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-semibold ${
               isDocumentSaving
                 ? 'pointer-events-none bg-slate-300 text-white'
-                : 'bg-teal-700 text-white hover:bg-teal-800'
+                : 'bg-brand-700 text-white hover:bg-brand-800'
             }`}
           >
             <input
               accept="image/*,.pdf"
               className="sr-only"
-              disabled={isDocumentSaving}
+              disabled={isDocumentSaving || visit.status === 'CANCELLED'}
               multiple
               type="file"
               onChange={(event) => {
@@ -1813,11 +2036,14 @@ export const VisitWorkspacePage = () => {
         </div>
       </div>
       {isDocumentSaving ? (
-        <p className="mt-3 text-sm font-semibold text-teal-700">Saving document...</p>
+        <p className="mt-3 text-sm font-semibold text-brand-700">Saving document...</p>
       ) : null}
       <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {form.documents.map((document) => (
-          <article className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-3" key={document.id}>
+          <article
+            className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-3"
+            key={document.id}
+          >
             {document.mimeType.startsWith('image/') ? (
               <img
                 alt={document.name}
@@ -1843,7 +2069,7 @@ export const VisitWorkspacePage = () => {
               </a>
               <button
                 className="h-8 rounded-md px-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:text-slate-400"
-                disabled={isDocumentSaving}
+                disabled={isDocumentSaving || visit.status === 'CANCELLED'}
                 onClick={() => void removeDocument(document.id)}
                 type="button"
               >
@@ -1936,7 +2162,7 @@ export const VisitWorkspacePage = () => {
               />
               <input
                 autoFocus
-                className="h-10 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                className="h-10 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                 onChange={(event) => setPickerSearch(event.target.value)}
                 placeholder={`Search ${title.toLowerCase()}...`}
                 type="search"
@@ -1952,7 +2178,7 @@ export const VisitWorkspacePage = () => {
 
                   return (
                     <button
-                      className={`min-h-11 rounded-md border px-3 py-2 text-left text-sm font-semibold ${selected ? 'border-teal-700 bg-teal-50 text-teal-900' : 'border-slate-200 bg-white text-slate-800 hover:border-teal-200 hover:bg-teal-50'}`}
+                      className={`min-h-11 rounded-md border px-3 py-2 text-left text-sm font-semibold ${selected ? 'border-brand-700 bg-brand-50 text-brand-900' : 'border-slate-200 bg-white text-slate-800 hover:border-brand-200 hover:bg-brand-50'}`}
                       key={item.id}
                       onClick={() => {
                         if (isClinicalPicker) {
@@ -1984,7 +2210,7 @@ export const VisitWorkspacePage = () => {
               <AddIcon /> Add Custom
             </button>
             <button
-              className="h-9 rounded-md bg-teal-700 px-4 text-sm font-semibold text-white hover:bg-teal-800"
+              className="h-9 rounded-md bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800"
               onClick={closePicker}
               type="button"
             >
@@ -1997,213 +2223,219 @@ export const VisitWorkspacePage = () => {
   };
 
   return (
-    <section className="min-w-0 overflow-hidden pb-16">
-      <div className="rounded-lg border border-slate-200 bg-white p-3 sm:p-4">
-        <div className="grid min-w-0 items-start gap-2.5 lg:grid-cols-[minmax(19rem,1.05fr)_minmax(0,1.4fr)]">
-          <div className="flex min-w-0 items-start gap-3 rounded-md bg-white md:col-span-3 lg:col-span-1">
-            <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full bg-slate-100 text-lg font-semibold text-teal-800 sm:h-16 sm:w-16">
-              {patient.profilePhoto ? (
-                <img
-                  alt={patientName(patient)}
-                  className="h-full w-full object-cover"
-                  src={patient.profilePhoto}
-                />
-              ) : (
-                patientInitials(patient)
-              )}
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="min-w-0 break-words text-lg font-semibold leading-snug text-slate-950 sm:text-xl">
-                  {patientName(patient)}
-                </h1>
-                <span className="shrink-0 rounded-md bg-teal-50 px-2.5 py-1 text-sm font-semibold text-teal-800">
-                  {patient.patientNumber}
-                </span>
-              </div>
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm font-medium text-slate-600">
-                <span className="rounded-md bg-slate-50 px-2 py-1">{patient.age ?? '-'} Years</span>
-                <span className="rounded-md bg-slate-50 px-2 py-1">{patient.gender}</span>
-                <span className="break-all rounded-md bg-slate-50 px-2 py-1">{patient.mobile}</span>
-              </div>
-              <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-semibold">
-                {activeAllergyText ? (
-                  <span className="max-w-full rounded-md bg-rose-50 px-2.5 py-1.5 text-rose-700">
-                    Allergies: <span className="break-words">{activeAllergyText}</span>
-                  </span>
-                ) : null}
-                <span className="rounded-md bg-rose-50 px-2.5 py-1.5 text-rose-700">
-                  Due: Rs. {billingSummary.due.toFixed(2)}
-                </span>
-                <span className="rounded-md bg-amber-50 px-2.5 py-1.5 text-amber-700">
-                  Credit: Rs. {billingSummary.credit.toFixed(2)}
-                </span>
-              </div>
-            </div>
-          </div>
-          <div className="grid min-w-0 gap-1.5">
-            <div className="grid min-w-0 grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-2">
-              <div className="min-w-0 rounded-md bg-slate-50 px-2 py-1.5 text-xs">
-                <p className="font-medium text-slate-500">Visit Type</p>
-                <p className="mt-1 break-words rounded-full bg-teal-100 px-2 py-0.5 text-center font-semibold leading-4 text-teal-800">
-                  {visit.visitType === 'FOLLOW_UP' ? 'Follow-Up' : 'New Consultation'}
-                </p>
-              </div>
-              <div className="min-w-0 rounded-md bg-slate-50 px-2 py-1.5 text-xs">
-                <p className="font-medium text-slate-500">Visit Date & Time</p>
-                <p className="mt-1 flex min-w-0 items-start gap-1 font-semibold leading-4 text-slate-800">
-                  <FaClock className="mt-0.5 h-3 w-3 shrink-0 text-slate-400" aria-hidden="true" />
-                  <span className="min-w-0 break-words">
-                    {formatVisitDateTime(visit.startedAt)}
-                  </span>
-                </p>
-              </div>
-            </div>
-            <div className="grid min-w-0 grid-cols-2 gap-2">
-              <div className="min-w-0 rounded-md bg-slate-50 px-2 py-1.5 text-xs">
-                <p className="font-medium text-slate-500">Doctor</p>
-                <p className="mt-1 break-words font-semibold leading-4 text-slate-800">
-                  {doctorName}
-                </p>
-              </div>
-              <div className="min-w-0 rounded-md bg-slate-50 px-2 py-1.5 text-xs">
-                <p className="font-medium text-slate-500">Branch</p>
-                <p className="mt-1 break-words font-semibold leading-4 text-slate-800">
-                  {branchName}
-                </p>
-              </div>
-            </div>
-          </div>
+    <section className="visit-workspace min-w-0 pb-4 lg:pb-20">
+      <PatientHeader patient={patient} billing={billingSummary} allergyText={activeAllergyText}>
+        <div className="hidden min-w-0 grid-cols-2 gap-x-4 gap-y-2 text-sm font-medium sm:grid">
+          <span className="flex items-center gap-2 font-semibold">
+            <FiClipboard aria-hidden="true" className="shrink-0" />
+            {visit.visitType === 'FOLLOW_UP' ? 'Follow-up' : 'New consultation'}
+          </span>
+          <span className="flex items-center gap-2">
+            <FaClock aria-hidden="true" className="shrink-0 text-brand-200" />
+            {formatVisitDateTime(visit.startedAt || visit.createdAt)}
+          </span>
+          <span className="flex items-center gap-2 wrap-anywhere">
+            <FiUser aria-hidden="true" className="shrink-0 text-brand-200" />
+            {doctorName}
+          </span>
+          <span className="flex items-center gap-2 wrap-anywhere">
+            <FiMapPin aria-hidden="true" className="shrink-0 text-brand-200" />
+            {branchName}
+          </span>
         </div>
-      </div>
+        <details className="w-full min-w-0 text-sm sm:hidden">
+          <summary className="cursor-pointer py-1 font-semibold text-brand-100">
+            {visit.visitType === 'FOLLOW_UP' ? 'Follow-up' : 'Consultation'} &middot;{' '}
+            {formatVisitDateTime(visit.startedAt || visit.createdAt)}
+          </summary>
+          <p className="wrap-anywhere text-brand-100">
+            {doctorName} &middot; {branchName}
+          </p>
+        </details>
+      </PatientHeader>
 
-      {isCompleted ? (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3">
+      {locked ? (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 shadow-sm sm:px-4 sm:py-3">
           <div>
-            <p className="font-semibold text-emerald-900">Visit completed</p>
-            <p className="text-sm text-emerald-800">
-              Clinical details are locked. Documents can still be added later.
+            <p className="text-sm font-semibold text-brand-900 wrap-anywhere sm:text-base">
+              {visit.visitNumber} · {isCompleted ? 'Completed' : 'Cancelled'}
+            </p>
+            <p className="hidden text-sm text-slate-500 sm:block">
+              {isCompleted ? 'Read-only visit. You can still add documents.' : 'Read-only visit.'}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              className="rounded-md border border-emerald-700 bg-white px-3 py-2 text-sm font-semibold text-emerald-800"
-              onClick={() => navigate(`/app/visits/${visit.id}/prescription`)}
-              type="button"
-            >
-              Prescription
-            </button>
-            <button
-              className="rounded-md bg-emerald-700 px-3 py-2 text-sm font-semibold text-white"
-              onClick={() => navigate(`/app/patients/${patient.id}/billing`)}
-              type="button"
-            >
-              Billing
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      <div className="mt-3 grid grid-cols-4 rounded-lg border border-slate-200 bg-white">
-        {steps.map((item, index) => {
-          const active = item.key === step;
-
-          return (
-            <button
-              className={`flex items-center justify-center gap-2 border-b-2 px-2 py-3 text-sm font-semibold ${active ? 'border-teal-700 text-teal-800' : 'border-transparent text-slate-500 hover:text-teal-700'}`}
-              disabled={isSaving}
-              key={item.key}
-              onClick={() => void saveAndSetStep(item.key)}
-              type="button"
-            >
-              <span
-                className={`grid h-7 w-7 place-items-center rounded-full ${active ? 'bg-teal-700 text-white' : 'bg-slate-200 text-slate-600'}`}
+          {isCompleted && (
+            <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+              <button
+                className="inline-flex min-h-11 flex-auto items-center justify-center gap-1.5 rounded-xl border border-brand-700 bg-white px-2 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50 sm:px-3"
+                onClick={() => navigate(`/app/visits/${visit.id}/prescription`)}
+                type="button"
               >
-                {index + 1}
-              </span>
-              <span className="hidden sm:inline">
-                {item.short} - {item.label}
-              </span>
-              <span className="sm:hidden">{item.short}</span>
-            </button>
-          );
-        })}
-      </div>
+                <ViewIcon /> View prescription
+              </button>
+              <button
+                className="min-h-11 flex-auto rounded-xl bg-brand-700 px-3 py-2 text-sm font-semibold text-white"
+                onClick={() => navigate(`/app/patients/${patient.id}/billing`)}
+                type="button"
+              >
+                Billing
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <p className="mt-3 flex flex-wrap items-center gap-2 text-sm font-semibold wrap-anywhere">
+          {visit.visitNumber}
+          <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs text-amber-900">
+            In progress
+          </span>
+        </p>
+      )}
+
+      <nav
+        aria-label="Visit steps"
+
+        className="mt-3 grid scroll-mt-20 grid-cols-4 gap-1 rounded-2xl border border-slate-200 bg-white p-1 shadow-sm sm:p-1.5 sticky top-[calc(3.5rem+env(safe-area-inset-top))] sm:top-[calc(4rem+env(safe-area-inset-top))] z-10"
+      >
+        {steps.map((item, index) => (
+          <button
+            key={item.key}
+            type="button"
+            aria-label={
+              index +
+              1 +
+              ' ' +
+              item.label +
+              (item.shortLabel !== item.label ? ' - ' + item.shortLabel : '')
+            }
+            aria-current={step === item.key ? 'step' : undefined}
+            disabled={isSaving || isDocumentSaving}
+            onClick={() => void saveAndSetStep(item.key)}
+            className={
+              'flex min-h-11 items-center justify-center gap-1.5 rounded-xl sm:px-2 text-xs font-semibold md:text-sm ' +
+              (step === item.key ? 'bg-brand-700 text-white' : 'text-slate-600 hover:bg-brand-50')
+            }
+          >
+            <span
+              className={
+                'hidden sm:grid size-5 shrink-0 place-items-center rounded-full text-xs sm:size-6 ' +
+                (step === item.key ? 'bg-white text-brand-800' : 'bg-slate-100')
+              }
+            >
+              {index + 1}
+            </span>
+            <span className="sm:hidden">{item.shortLabel}</span>
+            <span className="hidden sm:inline">{item.label}</span>
+          </button>
+        ))}
+      </nav>
 
       <form
-        className="mt-3"
+        ref={stepContent}
+        className="mt-3 scroll-mt-32 sm:scroll-mt-40"
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
-          void saveVisit(false);
+          if (!locked && !isDocumentSaving) void saveVisit(false);
         }}
       >
-        <div className="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_14rem] 2xl:grid-cols-[minmax(0,1fr)_15rem]">
+        <div className="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_16rem] 2xl:grid-cols-[minmax(0,1fr)_18rem]">
           <div className="min-w-0 overflow-hidden">
-            {step === 'OBSERVATION' ? renderObservationStep() : null}
-            {step === 'EXAMINATION' ? renderExaminationStep() : null}
-            {step === 'TREATMENT' ? renderTreatmentStep() : null}
-            {step === 'DOCUMENTS' ? renderDocumentsStep() : null}
+            {locked && !isDocumentsStep ? (
+              renderRecordedStep()
+            ) : (
+              <>
+                {step === 'OBSERVATION' ? renderObservationStep() : null}
+                {step === 'EXAMINATION' ? renderExaminationStep() : null}
+                {step === 'TREATMENT' ? renderTreatmentStep() : null}
+                {step === 'DOCUMENTS' ? renderDocumentsStep() : null}
+              </>
+            )}
           </div>
           {renderPreviousVisits()}
         </div>
 
-        <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 z-20 flex min-w-0 items-center gap-2 border-t border-slate-200 bg-slate-50/95 px-3 py-2 shadow-[0_-8px_18px_-18px_rgba(15,23,42,0.6)] backdrop-blur lg:bottom-0 lg:left-64">
+        <div className="visit-actions fixed bottom-0 left-0 right-0 z-20 flex min-w-0 items-center gap-2 border-t border-slate-200 bg-white/95 px-3 py-2.5 shadow-[0_-6px_24px_#2638480d] sm:px-6 backdrop-blur pb-[calc(0.625rem+env(safe-area-inset-bottom))] lg:left-[var(--sidebar-width)]">
           <button
-            aria-label="Cancel"
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 sm:gap-2 sm:px-3 sm:text-sm"
-            onClick={() => navigate(-1)}
-            title="Cancel"
+            aria-label="Back"
+            className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 px-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 sm:gap-2 sm:px-4 sm:text-sm"
+            onClick={closeVisit}
+            disabled={isSaving || isDocumentSaving}
+            title="Back"
             type="button"
           >
             <FaArrowLeft aria-hidden="true" />
-            <span className="hidden sm:inline">Cancel</span>
+            <span className={locked ? '' : 'hidden sm:inline'}>Back</span>
           </button>
           <div className="min-w-0 flex-1 overflow-x-auto">
             <div className="flex w-max min-w-full justify-end gap-1.5 sm:gap-2">
               {stepIndex > 0 ? (
                 <button
                   aria-label="Previous step"
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:text-slate-400 sm:gap-2 sm:px-3 sm:text-sm"
-                  disabled={isSaving}
+                  className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 px-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:text-slate-400 sm:gap-2 sm:px-4 sm:text-sm"
+                  disabled={isSaving || isDocumentSaving}
                   onClick={() => void goToPreviousStep()}
                   title="Previous"
                   type="button"
                 >
-                  <FaArrowLeft aria-hidden="true" />
-                  <span className="hidden sm:inline">Previous</span>
+                  <FaArrowLeft className="hidden sm:block" aria-hidden="true" />
+                  <span>
+                    {locked ? (
+                      'Previous'
+                    ) : (
+                      <>
+                        <span className="sm:hidden">Prev</span>
+                        <span className="hidden sm:inline">Previous</span>
+                      </>
+                    )}
+                  </span>
                 </button>
               ) : null}
-              <button
-                aria-label="Save draft"
-                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-teal-700 px-2.5 text-xs font-semibold text-teal-800 hover:bg-teal-50 disabled:border-slate-300 disabled:text-slate-400 sm:gap-2 sm:px-3 sm:text-sm"
-                disabled={isCompleted || isSaving}
-                title="Save draft"
-                type="submit"
-              >
-                <FaFileMedicalAlt aria-hidden="true" />{' '}
-                <span>{isSaving ? 'Saving...' : 'Save'}</span>
-              </button>
-              {!isDocumentsStep && !canCompleteVisit && stepIndex < steps.length - 1 ? (
+              {!locked && (
                 <button
-                  aria-label={`Save and go to ${steps[stepIndex + 1]?.label}`}
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-teal-700 px-2.5 text-xs font-semibold text-white hover:bg-teal-800 disabled:bg-slate-300 sm:gap-2 sm:px-3 sm:text-sm"
+                  aria-label="Save draft"
+                  className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-brand-700 px-2 text-xs font-semibold text-brand-800 hover:bg-brand-50 disabled:border-slate-300 disabled:text-slate-400 sm:gap-2 sm:px-4 sm:text-sm"
                   disabled={isCompleted || isSaving}
+                  title="Save draft"
+                  type="submit"
+                >
+                  <FaFileMedicalAlt className="hidden sm:block" aria-hidden="true" />{' '}
+                  <span>{isSaving ? 'Saving...' : 'Save draft'}</span>
+                </button>
+              )}
+              {!isDocumentsStep && (locked || !canCompleteVisit) && stepIndex < steps.length - 1 ? (
+                <button
+                  aria-label={(locked ? 'Go to ' : 'Save and go to ') + steps[stepIndex + 1]?.label}
+                  className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-brand-700 px-2 text-xs font-semibold text-white hover:bg-brand-800 disabled:bg-slate-300 sm:gap-2 sm:px-4 sm:text-sm"
+                  disabled={isSaving || isDocumentSaving}
                   title={`Next: ${steps[stepIndex + 1]?.label}`}
                   onClick={() => void goToNextStep()}
                   type="button"
                 >
-                  <span>{isSaving ? 'Saving...' : 'Next'}</span> <FaArrowRight aria-hidden="true" />
+                  <span>
+                    {isSaving ? (
+                      'Saving...'
+                    ) : (
+                      <>
+                        Next
+                        <span className="hidden sm:inline">
+                          {' '}
+                          &middot; {steps[stepIndex + 1]?.label}
+                        </span>
+                      </>
+                    )}
+                  </span>{' '}
+                  <FaArrowRight aria-hidden="true" />
                 </button>
               ) : canCompleteVisit ? (
                 <button
                   aria-label="Complete visit"
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-teal-700 px-2.5 text-xs font-semibold text-white disabled:bg-slate-300 sm:gap-2 sm:px-3 sm:text-sm"
+                  className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-brand-700 px-2 text-xs font-semibold text-white disabled:bg-slate-300 sm:gap-2 sm:px-4 sm:text-sm"
                   disabled={isCompleted || isSaving}
                   onClick={() => void saveVisit(true)}
                   title="Complete visit"
                   type="button"
                 >
-                  <FaRegCheckSquare aria-hidden="true" />{' '}
+                  <FaRegCheckSquare className="hidden sm:block" aria-hidden="true" />{' '}
                   <span>{isSaving ? 'Saving...' : 'Complete'}</span>
                 </button>
               ) : null}

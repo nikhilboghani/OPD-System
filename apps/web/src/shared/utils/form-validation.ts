@@ -51,11 +51,20 @@ export const loginFormSchema = z.object({
   password: requiredText('Password'),
 });
 
+export const passwordRequirements = [
+  { label: '8+ characters', test: (value: string) => value.length >= 8 },
+  { label: 'One letter', test: (value: string) => /[a-z]/i.test(value) },
+  { label: 'One number', test: (value: string) => /\d/.test(value) },
+];
+
 export const changePasswordFormSchema = z
   .object({
     currentPassword: requiredText('Current password'),
-    newPassword: z.string().trim().min(8, 'New password must be at least 8 characters'),
-    confirmNewPassword: z.string().trim().min(8, 'Confirm password must be at least 8 characters'),
+    newPassword: requiredText('New password').refine(
+      (value) => passwordRequirements.every((rule) => rule.test(value)),
+      'Use at least 8 characters including a letter and a number.',
+    ),
+    confirmNewPassword: z.string().trim().min(1, 'Confirm your new password'),
   })
   .refine((data) => data.newPassword === data.confirmNewPassword, {
     message: 'Passwords do not match',

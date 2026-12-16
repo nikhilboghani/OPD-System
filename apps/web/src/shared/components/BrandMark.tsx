@@ -1,19 +1,17 @@
-type BrandMarkProps = {
-  compact?: boolean;
-  inverse?: boolean;
-};
-
-export const BrandMark = ({ compact = false, inverse = false }: BrandMarkProps) => (
+export const BrandMark = ({ subtitle }: { subtitle?: string }) => (
   <div className="inline-flex min-w-0 items-center gap-2.5">
     <img
-      alt="CareFlow Clinic"
-      className={`${compact ? 'h-9 w-9' : 'h-11 w-11'} shrink-0 rounded-xl`}
-      src="/icons/careflow-mark.svg"
+      alt=""
+      className={subtitle ? 'size-10 shrink-0' : 'size-12 shrink-0'}
+      src="/icons/velora-mark.svg"
     />
-    {!compact ? (
-      <span className={`truncate text-base font-bold tracking-normal ${inverse ? 'text-white' : 'text-slate-900'}`}>
-        CareFlow <span className={inverse ? 'text-teal-200' : 'text-teal-700'}>Clinic</span>
-      </span>
-    ) : null}
+    <div className="min-w-0">
+      <p
+        className={`font-bold leading-none tracking-[-0.055em] text-brand-950 ${subtitle ? 'text-2xl' : 'text-[2rem]'}`}
+      >
+        Velora
+      </p>
+      {subtitle && <p className="mt-1 truncate text-xs text-slate-500">{subtitle}</p>}
+    </div>
   </div>
 );

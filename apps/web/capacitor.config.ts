@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.opdsystem.app',
-  appName: 'CareFlow Clinic',
+  appName: 'Velora',
   webDir: 'dist',
   server: {
     androidScheme: 'https',

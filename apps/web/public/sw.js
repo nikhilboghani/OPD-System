@@ -1,14 +1,14 @@
 /* global caches, fetch, self, URL */
 
-const cacheName = 'opd-app-shell-v2';
+const cacheName = 'opd-app-shell-v8';
 const appShellFiles = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/icons/careflow-mark.svg',
-  '/icons/careflow-icon-180.png',
-  '/icons/careflow-icon-192.png',
-  '/icons/careflow-icon-512.png',
+  '/icons/velora-mark.svg',
+  '/icons/velora-icon-180.png',
+  '/icons/velora-icon-192.png',
+  '/icons/velora-icon-512.png',
 ];
 
 self.addEventListener('install', (event) => {

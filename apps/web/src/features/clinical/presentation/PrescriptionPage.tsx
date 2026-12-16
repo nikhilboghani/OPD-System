@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FaArrowLeft, FaFilePdf, FaRedo } from 'react-icons/fa';
-import { useNavigate, useParams } from 'react-router-dom';
+import { FaFilePdf, FaRedo } from 'react-icons/fa';
+import { useParams } from 'react-router-dom';
 
 import { PageLoader } from '@/shared/components/Loader';
 import { useToastStore } from '@/shared/components/toast.store';
@@ -141,7 +141,8 @@ const buildPrescriptionHtml = ({
 }) => {
   const title = `Prescription-${patient.patientNumber}-${visit.visitNumber}`;
   const footerBranches = clientLetterhead.branches;
-  const genderLabel = patient.gender === 'MALE' ? 'M' : patient.gender === 'FEMALE' ? 'F' : patient.gender;
+  const genderLabel =
+    patient.gender === 'MALE' ? 'M' : patient.gender === 'FEMALE' ? 'F' : patient.gender;
   const ageLabel = patient.age ? `${patient.age} yrs` : '-';
   const contentSections = htmlMedicineSection(visit.medicines);
 
@@ -306,7 +307,7 @@ const printHtmlDocument = (html: string, onError: (message: string) => void) => 
 
 export const PrescriptionPage = () => {
   const { visitId } = useParams();
-  const navigate = useNavigate();
+
   const [visit, setVisit] = useState<Visit>();
   const [patient, setPatient] = useState<Patient>();
   const [showLogo, setShowLogo] = useState(true);
@@ -360,7 +361,8 @@ export const PrescriptionPage = () => {
     options.doctors.find((doctor) => doctor.id === visit?.doctorId)?.name ??
     clientLetterhead.doctorName;
   const doctorDetails = clientLetterhead.doctorDetails;
-  const genderLabel = patient?.gender === 'MALE' ? 'M' : patient?.gender === 'FEMALE' ? 'F' : patient?.gender;
+  const genderLabel =
+    patient?.gender === 'MALE' ? 'M' : patient?.gender === 'FEMALE' ? 'F' : patient?.gender;
   const ageLabel = patient?.age ? `${patient.age} yrs` : '-';
 
   const printPrescription = () => {
@@ -392,16 +394,7 @@ export const PrescriptionPage = () => {
 
   return (
     <section className="min-w-0 space-y-4">
-      <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <button
-          aria-label="Back to visit"
-          className="grid h-10 w-10 place-items-center rounded-md bg-slate-100 text-slate-700"
-          onClick={() => navigate(`/app/visits/${visit.id}`)}
-          title="Back to visit"
-          type="button"
-        >
-          <FaArrowLeft aria-hidden="true" />
-        </button>
+      <div className="no-print flex flex-wrap items-center justify-end gap-3">
         <div className="flex flex-wrap items-center justify-end gap-2 text-xs sm:text-sm">
           <label className="inline-flex items-center gap-2">
             <input
@@ -421,7 +414,7 @@ export const PrescriptionPage = () => {
           </label>
           <button
             aria-label="Refresh prescription"
-            className="grid h-10 w-10 place-items-center rounded-md border border-[#be2b69] bg-white font-semibold text-[#be2b69]"
+            className="grid h-10 w-10 place-items-center rounded-md border border-brand-200 bg-white font-semibold text-brand-700"
             onClick={load}
             title="Refresh"
             type="button"
@@ -430,7 +423,7 @@ export const PrescriptionPage = () => {
           </button>
           <button
             aria-label="Save PDF or print"
-            className="grid h-10 w-10 place-items-center rounded-md bg-[#be2b69] font-semibold text-white"
+            className="grid h-10 w-10 place-items-center rounded-md bg-brand-700 font-semibold text-white"
             onClick={printPrescription}
             title="Save PDF / Print"
             type="button"
@@ -459,7 +452,9 @@ export const PrescriptionPage = () => {
                     style={{ boxShadow: 'inset 0 0 0 5px #fff' }}
                   />
                 </div>
-                <p className="mt-1 text-[10px] font-extrabold leading-none">{clientLetterhead.logoText}</p>
+                <p className="mt-1 text-[10px] font-extrabold leading-none">
+                  {clientLetterhead.logoText}
+                </p>
               </div>
             ) : null}
             <div>
@@ -554,7 +549,6 @@ export const PrescriptionPage = () => {
               </div>
             </section>
           ) : null}
-
         </div>
 
         <footer className="mt-auto pt-12">
@@ -567,7 +561,10 @@ export const PrescriptionPage = () => {
             <div className="mt-8 grid gap-3 border-t border-pink-100 pt-4 text-[11px] leading-4 text-[#be2b69] md:grid-cols-[0.8fr_1fr_1fr]">
               <p className="font-bold">{clientLetterhead.helpline}</p>
               {clientLetterhead.branches.map((branch) => (
-                <div className="rounded-md border border-pink-200 p-2 text-center" key={branch.name}>
+                <div
+                  className="rounded-md border border-pink-200 p-2 text-center"
+                  key={branch.name}
+                >
                   <p className="font-bold">{branch.name}</p>
                   <p>{branch.phone}</p>
                   <p>{branch.address}</p>

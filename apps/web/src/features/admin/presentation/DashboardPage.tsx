@@ -1,6 +1,14 @@
 import { UserRole } from '@proctology-opd/shared';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FaCalendarCheck, FaRedo, FaUserInjured } from 'react-icons/fa';
+import {
+  FiCalendar,
+  FiRefreshCw,
+  FiUsers,
+  FiArrowUpRight,
+  FiClock,
+  FiActivity,
+} from 'react-icons/fi';
+import { Link } from 'react-router-dom';
 
 import { useAuthStore } from '@/features/auth/application/auth.store';
 import type { CurrentUser } from '@/features/auth/domain/auth.types';
@@ -11,14 +19,14 @@ import {
   type AppointmentOptions,
   type Patient,
 } from '@/features/clinical/infrastructure/clinical.api';
-import { ColumnChart, DonutChart } from '@/shared/components/Charts';
+import { BarChart, DonutChart } from '@/shared/components/Charts';
 import {
   ActiveIcon,
-  AdminIcon,
   BranchIcon,
   ClinicIcon,
   DoctorIcon,
   UsersIcon,
+  ViewIcon,
 } from '@/shared/components/IconButton';
 import { Loader } from '@/shared/components/Loader';
 import { StatusBadge } from '@/shared/components/StatusBadge';
@@ -165,28 +173,36 @@ export const DashboardPage = () => {
   );
 
   const userRoleData = [
-    { label: 'Clinic Admins', value: summary.admins, color: '#0f766e' },
-    { label: 'Doctors', value: summary.doctors, color: '#2563eb' },
-    { label: 'Receptionists', value: summary.receptionists, color: '#9333ea' },
+    { label: 'Clinic Admins', value: summary.admins, color: 'var(--color-brand-700)' },
+    { label: 'Doctors', value: summary.doctors, color: '#4762c4' },
+    { label: 'Receptionists', value: summary.receptionists, color: '#d87730' },
   ];
   const statusData =
     user?.role === UserRole.SUPER_ADMIN
       ? [
-          { label: 'Active Clinics', value: summary.activeClinics, color: '#059669' },
+          {
+            label: 'Active Clinics',
+            value: summary.activeClinics,
+            color: 'var(--color-emerald-500)',
+          },
           {
             label: 'Inactive Clinics',
             value: summary.clinics - summary.activeClinics,
-            color: '#f59e0b',
+            color: 'var(--color-amber-500)',
           },
         ]
       : [
-          { label: 'Active Users', value: summary.activeUsers, color: '#059669' },
-          { label: 'Inactive Users', value: summary.users - summary.activeUsers, color: '#f59e0b' },
+          { label: 'Active Users', value: summary.activeUsers, color: 'var(--color-emerald-500)' },
+          {
+            label: 'Inactive Users',
+            value: summary.users - summary.activeUsers,
+            color: 'var(--color-amber-500)',
+          },
         ];
   const clinicVolumeData = data.clinics.slice(0, 6).map((clinic) => ({
     label: clinic.name,
     value: (clinic.branchCount ?? 0) + (clinic.userCount ?? 0),
-    color: '#0f766e',
+    color: 'var(--color-brand-700)',
   }));
   const summaryCards =
     user?.role === UserRole.SUPER_ADMIN
@@ -194,71 +210,63 @@ export const DashboardPage = () => {
           {
             label: 'Total Clinics',
             value: summary.clinics,
-            helper: 'All registered clinics',
             Icon: ClinicIcon,
-            iconClass: 'bg-teal-50 text-teal-700',
+            iconClass: 'bg-brand-50 text-brand-700',
           },
           {
             label: 'Active Clinics',
             value: summary.activeClinics,
-            helper: 'Currently active clinics',
             Icon: ActiveIcon,
             iconClass: 'bg-emerald-50 text-emerald-700',
           },
           {
             label: 'Total Branches',
             value: summary.branches,
-            helper: 'Across all clinics',
             Icon: BranchIcon,
-            iconClass: 'bg-blue-50 text-blue-700',
+            iconClass: 'bg-[#f1effc] text-[#6653a4]',
           },
           {
             label: 'Total Users',
             value: summary.users,
-            helper: 'Clinic users',
             Icon: UsersIcon,
-            iconClass: 'bg-violet-50 text-violet-700',
+            iconClass: 'bg-[#e3f6f3] text-[#16766d]',
           },
         ]
       : [
           {
             label: 'Patients',
             value: summary.patients,
-            helper: 'Total patient records',
-            Icon: FaUserInjured,
-            iconClass: 'bg-teal-50 text-teal-700',
+            Icon: FiUsers,
+            iconClass: 'bg-[#fff2e4] text-[#a04c1b]',
           },
           {
-            label: 'Today',
+            label: 'Appointments',
             value: summary.appointments,
-            helper: 'Appointments booked today',
-            Icon: FaCalendarCheck,
-            iconClass: 'bg-blue-50 text-blue-700',
+            Icon: FiCalendar,
+            iconClass: 'bg-[#f1effc] text-[#6653a4]',
           },
           {
-            label: 'Waiting',
+            label: 'Scheduled',
             value: summary.scheduledAppointments,
-            helper: 'Scheduled appointments',
-            Icon: ActiveIcon,
-            iconClass: 'bg-emerald-50 text-emerald-700',
+            Icon: FiClock,
+            iconClass: 'bg-brand-50 text-brand-700',
           },
           {
             label: 'Doctors',
             value: summary.doctors,
-            helper: 'Available in appointment options',
             Icon: DoctorIcon,
-            iconClass: 'bg-violet-50 text-violet-700',
+            iconClass: 'bg-[#e3f6f3] text-[#16766d]',
           },
         ];
   const appointmentStatusData = [
-    { label: 'Scheduled', value: summary.scheduledAppointments, color: '#0284c7' },
-    { label: 'Completed', value: summary.completedAppointments, color: '#059669' },
-    { label: 'Cancelled', value: summary.cancelledAppointments, color: '#f59e0b' },
+    { label: 'Scheduled', value: summary.scheduledAppointments, color: '#4762c4' },
+    { label: 'Completed', value: summary.completedAppointments, color: 'var(--color-emerald-500)' },
+    { label: 'Cancelled', value: summary.cancelledAppointments, color: 'var(--color-amber-500)' },
   ];
   const doctorScheduleData = data.options.doctors.slice(0, 6).map((doctor) => ({
     label: doctor.name,
     value: data.appointments.filter((appointment) => appointment.doctorId === doctor.id).length,
-    color: '#0f766e',
+    color: 'var(--color-brand-700)',
   }));
   const patientById = new Map(data.options.patients.map((patient) => [patient.id, patient]));
   const doctorById = new Map(data.options.doctors.map((doctor) => [doctor.id, doctor.name]));
@@ -271,168 +279,263 @@ export const DashboardPage = () => {
 
   return (
     <section>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="min-w-0 truncate text-sm font-medium text-slate-600">
-          {user?.firstName} {user?.lastName} · {user?.role}
-          {lastUpdatedAt ? (
-            <span className="ml-2 text-xs font-normal text-slate-400">
-              Updated {lastUpdatedAt.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}
-            </span>
-          ) : null}
-        </p>
-        <button
-          aria-label="Refresh dashboard"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-slate-200 bg-white text-slate-700 shadow-sm"
-          onClick={() => void loadDashboard()}
-          title="Refresh dashboard"
-          type="button"
+      <div className="relative isolate flex items-center justify-between gap-3 overflow-hidden rounded-2xl dashboard-banner px-4 py-5 text-white shadow-sm sm:px-6 sm:py-6">
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 -z-10 h-full w-2/3 text-brand-thread"
+          viewBox="0 0 700 120"
+          preserveAspectRatio="none"
+          fill="none"
+          stroke="currentColor"
         >
-          {isLoading ? <Loader className="size-4" /> : <FaRedo aria-hidden="true" />}
-        </button>
+          {Array.from({ length: 24 }, (_, i) => (
+            <path
+              key={i}
+              d={[
+                'M0',
+                140 + i * 4,
+                'C180',
+                130 - i * 6,
+                210,
+                -90 + i * 6,
+                370,
+                50 + i * 4,
+                'S610',
+                175 - i * 10,
+                730,
+                10 + i * 6,
+              ].join(' ')}
+              strokeWidth=".8"
+            />
+          ))}
+        </svg>
+        <div className="min-w-0">
+          <h2 className="truncate text-xl font-semibold tracking-tight sm:text-3xl">
+            Welcome back, {user?.firstName}
+          </h2>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 text-xs text-brand-50 sm:text-sm">
+            <FiCalendar aria-hidden="true" />{' '}
+            {new Date().toLocaleDateString('en-IN', {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            })}
+            {lastUpdatedAt && (
+              <span className="ml-1 hidden border-l border-white/30 pl-3 xl:block">
+                Updated{' '}
+                {lastUpdatedAt.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}
+              </span>
+            )}
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-3">
+          <Link
+            className="hidden items-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-brand-900 hover:bg-brand-50 sm:flex"
+            to={user?.role === UserRole.SUPER_ADMIN ? '/admin/clinics' : '/app/appointments'}
+          >
+            {user?.role === UserRole.SUPER_ADMIN ? (
+              <>
+                Manage clinics <FiArrowUpRight />
+              </>
+            ) : (
+              <>
+                <ViewIcon /> View appointments
+              </>
+            )}
+          </Link>
+          <button
+            aria-label="Refresh dashboard"
+            className="grid size-11 place-items-center rounded-xl border border-white/40 bg-brand-950/20 text-white hover:bg-brand-950/40"
+            onClick={() => void loadDashboard()}
+            title="Refresh dashboard"
+            type="button"
+          >
+            {isLoading ? <Loader className="size-4" /> : <FiRefreshCw aria-hidden="true" />}
+          </button>
+        </div>
       </div>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {summaryCards.map(({ Icon, helper, iconClass, label, value }) => (
-          <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm" key={label}>
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-sm text-slate-500">{label}</p>
-                <p className="mt-2 text-xl font-semibold">{value}</p>
-              </div>
-              <div
-                className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${iconClass}`}
-              >
-                <Icon />
-              </div>
+      <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4 sm:gap-3 xl:gap-4">
+        {summaryCards.map(({ Icon, iconClass, label, value }) => (
+          <div
+            className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm xl:gap-4 xl:p-5"
+            key={label}
+          >
+            <span
+              className={
+                'grid size-8 shrink-0 place-items-center rounded-xl max-[360px]:hidden text-lg xl:size-12 xl:text-2xl ' +
+                iconClass
+              }
+            >
+              <Icon />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-slate-600 xl:text-sm">{label}</p>
+              <p className="text-xl font-bold tracking-tight tabular-nums sm:text-2xl xl:text-3xl">
+                {value}
+              </p>
             </div>
-            <p className="text-sm text-slate-500">{helper}</p>
           </div>
         ))}
       </div>
 
       {user?.role === UserRole.SUPER_ADMIN ? (
         <>
-          <div className="mt-4 grid gap-4 lg:grid-cols-2">
-            <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-              <h2 className="text-base font-semibold">Users by Role</h2>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm xl:p-5">
+              <h2 className="text-base font-bold sm:text-lg">Users by role</h2>
               <div className="mt-4">
                 <DonutChart data={userRoleData} totalLabel="users" />
               </div>
             </section>
 
-            <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-              <h2 className="text-base font-semibold">Clinic Status</h2>
+            <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm xl:p-5">
+              <h2 className="text-base font-bold sm:text-lg">Clinic status</h2>
               <div className="mt-4">
                 <DonutChart data={statusData} totalLabel="clinics" />
               </div>
             </section>
           </div>
-          <section className="mt-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+          <section className="mt-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm xl:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold">Clinic Volume</h2>
+                <h2 className="text-base font-bold sm:text-lg">Branches and users by clinic</h2>
               </div>
             </div>
             <div className="mt-4">
-              <ColumnChart
-                data={
-                  clinicVolumeData.length > 0
-                    ? clinicVolumeData
-                    : [{ label: 'No Data', value: 0, color: '#94a3b8' }]
-                }
-              />
+              {clinicVolumeData.length ? (
+                <BarChart data={clinicVolumeData} />
+              ) : (
+                <p className="text-sm text-slate-500">No clinics registered yet.</p>
+              )}
             </div>
           </section>
         </>
       ) : (
         <>
-          <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-            <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-              <h2 className="text-base font-semibold">Today&apos;s Schedule</h2>
-              <div className="mt-3 divide-y divide-slate-100">
-                {todaySchedule.map((appointment) => {
-                  const patient = patientById.get(appointment.patientId);
+          <div className="mt-4 grid items-start gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <div className="grid min-w-0 gap-4">
+              <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm xl:p-5">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-base font-bold sm:text-lg">Today&apos;s schedule</h2>
+                  <Link
+                    className="flex items-center gap-1 py-1 text-sm font-semibold text-brand-700 hover:underline"
+                    to="/app/appointments"
+                  >
+                    <ViewIcon /> View all
+                  </Link>
+                </div>
+                <div className="mt-3 divide-y divide-slate-100">
+                  {todaySchedule.map((appointment) => {
+                    const patient = patientById.get(appointment.patientId);
 
-                  return (
-                    <div className="flex items-center justify-between gap-3 py-3" key={appointment.id}>
+                    return (
+                      <div className="flex items-center gap-2 py-3 sm:gap-4" key={appointment.id}>
+                        <time className="hidden w-20 shrink-0 border-r-2 border-brand-300 py-2 text-sm font-semibold tabular-nums sm:block">
+                          {timeLabel(appointment.appointmentTime)}
+                        </time>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-slate-900">
+                            {patient?.name ?? appointment.patientId}
+                          </p>
+                          <p className="mt-1 truncate text-xs text-slate-500">
+                            <span className="sm:hidden">
+                              {timeLabel(appointment.appointmentTime)} &middot;{' '}
+                            </span>
+                            {doctorById.get(appointment.doctorId) ?? 'Doctor'}
+                          </p>
+                        </div>
+                        <StatusBadge
+                          tone={
+                            appointment.status === 'COMPLETED'
+                              ? 'success'
+                              : appointment.status === 'CANCELLED'
+                                ? 'warning'
+                                : appointment.status === 'SCHEDULED'
+                                  ? 'info'
+                                  : 'neutral'
+                          }
+                        >
+                          {appointment.status.charAt(0) + appointment.status.slice(1).toLowerCase()}
+                        </StatusBadge>
+                      </div>
+                    );
+                  })}
+                  {!todaySchedule.length ? (
+                    <p className="grid min-h-36 place-content-center gap-2 rounded-xl bg-slate-50 text-center text-sm text-slate-500">
+                      <FiCalendar className="mx-auto size-6 text-brand-700" aria-hidden="true" />
+                      No appointments booked for today.
+                    </p>
+                  ) : null}
+                </div>
+              </section>
+              <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm xl:p-5">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-base font-bold sm:text-lg">Recent patients</h2>
+                  <Link
+                    className="flex items-center gap-1 py-1 text-sm font-semibold text-brand-700 hover:underline"
+                    to="/app/patients"
+                  >
+                    <ViewIcon /> View all
+                  </Link>
+                </div>
+                <div className="mt-3 divide-y divide-slate-100">
+                  {recentPatients.map((patient) => (
+                    <Link
+                      to={'/app/patients/' + patient.id}
+                      className="flex items-center gap-3 py-3 hover:text-brand-700"
+                      key={patient.id}
+                    >
+                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-800">
+                        {patient.firstName.charAt(0)}
+                        {patient.lastName?.charAt(0)}
+                      </span>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-slate-900">
-                          {patient?.name ?? appointment.patientId}
+                          {patientName(patient)}
                         </p>
                         <p className="mt-1 truncate text-xs text-slate-500">
-                          {timeLabel(appointment.appointmentTime)} ·{' '}
-                          {doctorById.get(appointment.doctorId) ?? 'Doctor'}
+                          {patient.patientNumber} · {patient.mobile}
                         </p>
                       </div>
-                      <StatusBadge
-                        tone={
-                          appointment.status === 'COMPLETED'
-                            ? 'success'
-                            : appointment.status === 'CANCELLED'
-                              ? 'warning'
-                              : 'neutral'
-                        }
-                      >
-                        {appointment.status}
-                      </StatusBadge>
-                    </div>
-                  );
-                })}
-                {!todaySchedule.length ? (
-                  <p className="py-6 text-center text-sm text-slate-500">
-                    No appointments booked for today.
-                  </p>
-                ) : null}
-              </div>
-            </section>
-
-            <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-              <h2 className="text-base font-semibold">Appointment Status</h2>
-              <div className="mt-4">
-                <DonutChart data={appointmentStatusData} totalLabel="today" />
-              </div>
-            </section>
-          </div>
-
-          <div className="mt-4 grid gap-4 lg:grid-cols-2">
-            <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-              <h2 className="text-base font-semibold">Doctor Load Today</h2>
-              <div className="mt-4">
-                <ColumnChart
-                  data={
-                    doctorScheduleData.length > 0
-                      ? doctorScheduleData
-                      : [{ label: 'No Data', value: 0, color: '#94a3b8' }]
-                  }
-                />
-              </div>
-            </section>
-
-            <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-              <h2 className="text-base font-semibold">Recent Patients</h2>
-              <div className="mt-3 divide-y divide-slate-100">
-                {recentPatients.map((patient) => (
-                  <div className="flex items-center justify-between gap-3 py-3" key={patient.id}>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900">
-                        {patientName(patient)}
-                      </p>
-                      <p className="mt-1 truncate text-xs text-slate-500">
-                        {patient.patientNumber} · {patient.mobile}
-                      </p>
-                    </div>
-                    <StatusBadge tone={patient.isActive ? 'success' : 'warning'}>
-                      {patient.isActive ? 'Active' : 'Inactive'}
-                    </StatusBadge>
-                  </div>
-                ))}
-                {!recentPatients.length ? (
-                  <p className="py-6 text-center text-sm text-slate-500">
-                    No patient records found.
-                  </p>
-                ) : null}
-              </div>
-            </section>
+                      <div className="ml-auto shrink-0">
+                        <StatusBadge tone={patient.isActive ? 'success' : 'warning'}>
+                          {patient.isActive ? 'Active' : 'Inactive'}
+                        </StatusBadge>
+                      </div>
+                      <span className="shrink-0 text-slate-600">
+                        <ViewIcon />
+                      </span>
+                    </Link>
+                  ))}
+                  {!recentPatients.length ? (
+                    <p className="py-6 text-center text-sm text-slate-500">
+                      No patient records found.
+                    </p>
+                  ) : null}
+                </div>
+              </section>
+            </div>
+            <div className="grid min-w-0 gap-4">
+              <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm xl:p-5">
+                <h2 className="text-base font-bold sm:text-lg">Visit status</h2>
+                <div className="mt-4">
+                  <DonutChart data={appointmentStatusData} totalLabel="today" />
+                </div>
+              </section>
+              <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm xl:p-5">
+                <h2 className="flex items-center gap-2 text-base font-bold sm:text-lg">
+                  <FiActivity className="text-brand-700" /> Appointments by doctor
+                </h2>
+                <div className="mt-4">
+                  {doctorScheduleData.length ? (
+                    <BarChart data={doctorScheduleData} />
+                  ) : (
+                    <p className="text-sm text-slate-500">No doctors available for scheduling.</p>
+                  )}
+                </div>
+              </section>
+            </div>
           </div>
         </>
       )}

@@ -1,3 +1,5 @@
+import { userPlaceholders } from './formPlaceholders';
+import { SearchSelect } from '@/shared/components/SearchSelect';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { CurrentUser } from '@/features/auth/domain/auth.types';
@@ -8,7 +10,7 @@ import {
   EditIcon,
   IconButton,
   SearchIcon,
-  ViewIcon,
+  ViewAction,
 } from '@/shared/components/IconButton';
 import { Modal } from '@/shared/components/Modal';
 import { Pagination } from '@/shared/components/Pagination';
@@ -173,16 +175,18 @@ export const UsersPage = () => {
     <PullToRefresh onRefresh={load}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-base font-semibold text-slate-950 md:hidden">Clinic Users</h2>
+          <h2 className="text-base font-bold tracking-tight text-slate-950 sm:text-2xl">
+            Clinic team
+          </h2>
         </div>
         <button
           aria-label="Add user"
-          className="inline-flex h-10 items-center gap-2 rounded-md bg-teal-700 px-3 text-sm font-semibold text-white shadow-sm hover:bg-teal-800"
+          className="inline-flex h-10 items-center gap-2 rounded-md bg-brand-700 px-3 text-sm font-semibold text-white shadow-sm hover:bg-brand-800"
           onClick={openAdd}
           title="Add user"
           type="button"
         >
-          <AddIcon /> <span className="hidden sm:inline">Add User</span>
+          <AddIcon /> <span className="max-sm:sr-only">Add User</span>
         </button>
       </div>
 
@@ -231,15 +235,13 @@ export const UsersPage = () => {
                   {user.isActive ? 'Active' : 'Inactive'}
                 </span>
                 <div className="flex shrink-0 items-center gap-1.5">
-                  <IconButton
+                  <ViewAction
                     label="View user"
                     onClick={() => {
                       setSelectedUser(user);
                       setModal('VIEW');
                     }}
-                  >
-                    <ViewIcon />
-                  </IconButton>
+                  />
                   <IconButton label="Edit user" onClick={() => openEdit(user)} tone="primary">
                     <EditIcon />
                   </IconButton>
@@ -302,15 +304,13 @@ export const UsersPage = () => {
                   </td>
                   <td className="px-3 py-2.5">
                     <div className="flex items-center gap-1.5">
-                      <IconButton
+                      <ViewAction
                         label="View user"
                         onClick={() => {
                           setSelectedUser(user);
                           setModal('VIEW');
                         }}
-                      >
-                        <ViewIcon />
-                      </IconButton>
+                      />
                       <IconButton label="Edit user" onClick={() => openEdit(user)} tone="primary">
                         <EditIcon />
                       </IconButton>
@@ -342,14 +342,13 @@ export const UsersPage = () => {
       {(modal === 'ADD' || modal === 'EDIT') && (
         <Modal title={modal === 'ADD' ? 'Add User' : 'Edit User'} onClose={closeModal}>
           <form noValidate onSubmit={saveUser}>
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               {(['firstName', 'lastName', 'mobile', 'email'] as const).map((field) =>
                 field === 'mobile' ? (
                   <label className="text-sm font-medium text-slate-700" key={field}>
                     {fieldLabels[field]}
                     <div className="mt-1">
                       <PhoneInput
-                        placeholder={fieldLabels[field]}
                         value={form[field] ?? ''}
                         onChange={(value) => updateFormField(field, value)}
                       />
@@ -362,7 +361,7 @@ export const UsersPage = () => {
                     {field === 'firstName' || field === 'lastName' ? <RequiredMark /> : null}
                     <input
                       className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-                      placeholder={fieldLabels[field]}
+                      placeholder={userPlaceholders[field]}
                       type={field === 'email' ? 'email' : 'text'}
                       value={form[field] ?? ''}
                       onChange={(event) => updateFormField(field, event.target.value)}
@@ -376,20 +375,17 @@ export const UsersPage = () => {
             <label className="mt-4 block text-sm font-medium text-slate-700">
               Role
               <RequiredMark />
-              <select
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+              <SearchSelect
+                label="Role"
                 value={form.role}
-                onChange={(event) =>
-                  updateFormField('role', event.target.value as CreateUserInput['role'])
+                onChange={(nextValue) =>
+                  updateFormField('role', nextValue as CreateUserInput['role'])
                 }
-              >
-                <option value="ADMIN">ADMIN</option>
-                <option value="DOCTOR">DOCTOR</option>
-                <option value="RECEPTIONIST">RECEPTIONIST</option>
-              </select>
+                options={['ADMIN', 'DOCTOR', 'RECEPTIONIST']}
+              />
               <FieldError message={fieldErrors.role} />
             </label>
-            <div className="mt-6 flex justify-end gap-2">
+            <div className="form-actions">
               <button
                 className="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold"
                 type="button"
@@ -398,7 +394,7 @@ export const UsersPage = () => {
                 Cancel
               </button>
               <button
-                className="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white"
+                className="rounded-md bg-brand-700 px-4 py-2 text-sm font-semibold text-white"
                 type="submit"
               >
                 {modal === 'ADD' ? 'Add User' : 'Save Changes'}
@@ -441,7 +437,7 @@ export const UsersPage = () => {
             This will deactivate {selectedUser.firstName} {selectedUser.lastName}. The user record
             will remain preserved.
           </p>
-          <div className="mt-6 flex justify-end gap-2">
+          <div className="form-actions">
             <button
               className="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold"
               type="button"

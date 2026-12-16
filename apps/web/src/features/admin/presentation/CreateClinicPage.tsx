@@ -1,3 +1,4 @@
+import { clinicPlaceholders } from './formPlaceholders';
 import { FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -88,22 +89,28 @@ export const CreateClinicPage = () => {
 
   return (
     <form
-      className="max-w-4xl rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:p-5"
+      className="mx-auto max-w-4xl rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:p-5"
       noValidate
       onSubmit={handleSubmit}
     >
       <div className="border-b border-slate-200 pb-3">
         <h1 className="text-base font-semibold sm:text-lg">Create Clinic</h1>
       </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {(['name', 'phone', 'email', 'registrationNumber', 'address'] as const).map((field) => (
-          <label className="block text-sm font-medium text-slate-700" key={field}>
+          <label
+            className={
+              'block min-w-0 text-sm font-medium text-slate-700' +
+              (field === 'address' ? ' sm:col-span-2' : '')
+            }
+            key={field}
+          >
             {clinicFieldLabels[field]}
             {field === 'name' || field === 'phone' ? <RequiredMark /> : null}
             {field === 'phone' ? (
               <div className="mt-2">
                 <PhoneInput
-                  placeholder={clinicFieldLabels[field]}
+                  label="Clinic phone"
                   required
                   value={form[field] ?? ''}
                   onChange={(value) => updateField(field, value)}
@@ -112,6 +119,7 @@ export const CreateClinicPage = () => {
             ) : (
               <input
                 className="mt-2 w-full rounded-md border border-slate-300 px-3 py-2"
+                placeholder={clinicPlaceholders[field]}
                 type={field === 'email' ? 'email' : 'text'}
                 value={form[field] ?? ''}
                 onChange={(event) => updateField(field, event.target.value)}
@@ -145,13 +153,13 @@ export const CreateClinicPage = () => {
                 </button>
               ) : null}
             </div>
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-sm font-medium text-slate-700">
                 Branch Name
                 <RequiredMark />
                 <input
                   className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2"
-                  placeholder="Branch Name"
+                  placeholder="Enter branch name"
                   value={branch.name}
                   onChange={(event) => updateBranch(index, 'name', event.target.value)}
                   required
@@ -162,19 +170,19 @@ export const CreateClinicPage = () => {
                 Phone
                 <div className="mt-1">
                   <PhoneInput
-                    placeholder="Phone"
+                    label="Branch phone"
                     value={branch.phone ?? ''}
                     onChange={(value) => updateBranch(index, 'phone', value)}
                   />
                 </div>
                 <FieldError message={fieldErrors[`branches.${index}.phone`]} />
               </label>
-              <label className="text-sm font-medium text-slate-700 lg:col-span-2">
+              <label className="text-sm font-medium text-slate-700 sm:col-span-2">
                 Address
                 <RequiredMark />
                 <input
                   className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2"
-                  placeholder="Address"
+                  placeholder={clinicPlaceholders.address}
                   value={branch.address}
                   onChange={(event) => updateBranch(index, 'address', event.target.value)}
                   required
@@ -195,7 +203,7 @@ export const CreateClinicPage = () => {
         <AddIcon /> Add Branch
       </button>
       <button
-        className="mt-5 block rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white"
+        className="mt-5 block rounded-md bg-brand-700 px-4 py-2 text-sm font-medium text-white"
         type="submit"
       >
         Create Clinic

@@ -1,9 +1,6 @@
+import { SearchSelect } from '@/shared/components/SearchSelect';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  FaCalendarAlt,
-  FaChevronLeft,
-  FaChevronRight,
-} from 'react-icons/fa';
+import { FaCalendarAlt, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 
@@ -121,16 +118,19 @@ const AppointmentDiary = ({
   const timelineEnd = schedulerEndHour * 60;
   const timelineMinutes = timelineEnd - timelineStart;
   const timelineHeight = (schedulerEndHour - schedulerStartHour) * schedulerHourHeight;
-  const eventGroups = visibleAppointments.reduce<Map<string, Appointment[]>>((groups, appointment) => {
-    const appointmentTime = appointment.appointmentTime || `${schedulerStartHour.toString().padStart(2, '0')}:00`;
-    groups.set(appointmentTime, [...(groups.get(appointmentTime) ?? []), appointment]);
-    return groups;
-  }, new Map());
+  const eventGroups = visibleAppointments.reduce<Map<string, Appointment[]>>(
+    (groups, appointment) => {
+      const appointmentTime =
+        appointment.appointmentTime || `${schedulerStartHour.toString().padStart(2, '0')}:00`;
+      groups.set(appointmentTime, [...(groups.get(appointmentTime) ?? []), appointment]);
+      return groups;
+    },
+    new Map(),
+  );
 
   return (
     <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-      <div className="grid grid-cols-[3.25rem_repeat(7,minmax(0,1fr))] border-b border-slate-100 bg-white px-2 py-2">
-        <div />
+      <div className="grid grid-cols-7 border-b border-slate-100 bg-slate-50 px-2 py-2">
         {days.map((day) => {
           const key = dateKey(day);
           const isSelected = key === selectedDate;
@@ -138,28 +138,32 @@ const AppointmentDiary = ({
 
           return (
             <button
-              className={`mx-auto grid h-12 w-10 place-items-center rounded-full text-xs font-semibold ${
+              className={`mx-auto grid h-13 w-full max-w-16 place-items-center rounded-xl hover:ring-1 hover:ring-brand-200 text-xs font-semibold ${
                 isSelected
-                  ? 'bg-sky-500 text-white shadow-sm'
+                  ? 'bg-brand-700 text-white shadow-sm'
                   : isToday
-                    ? 'bg-sky-50 text-sky-700'
+                    ? 'bg-brand-50 text-brand-700'
                     : 'text-slate-600'
               }`}
               key={key}
               onClick={() => onSelectDate(key)}
               type="button"
             >
-              <span className="text-[10px] uppercase">{weekDays[day.getDay()]?.slice(0, 1)}</span>
+              <span className="text-[10px] uppercase">{weekDays[day.getDay()]}</span>
               <span className="text-sm">{day.getDate()}</span>
             </button>
           );
         })}
       </div>
 
-      <div className="relative grid grid-cols-[3.25rem_minmax(0,1fr)] overflow-y-auto bg-white">
+      <div className="relative grid grid-cols-[4rem_minmax(0,1fr)] overflow-y-auto bg-white">
         <div className="relative" style={{ height: timelineHeight }}>
           {schedulerHourSlots.slice(0, -1).map((slot) => (
-            <div className="border-b border-slate-100 pr-2 pt-1 text-right text-[11px] font-medium text-slate-400" key={slot} style={{ height: schedulerHourHeight }}>
+            <div
+              className="border-b border-slate-100 pr-2 pt-1 text-right text-[11px] font-medium whitespace-nowrap text-slate-500"
+              key={slot}
+              style={{ height: schedulerHourHeight }}
+            >
               {timeLabel(slot)}
             </div>
           ))}
@@ -177,11 +181,15 @@ const AppointmentDiary = ({
           ))}
           {visibleAppointments.map((appointment) => {
             const patient = patientById.get(appointment.patientId);
-            const appointmentTime = appointment.appointmentTime || `${schedulerStartHour.toString().padStart(2, '0')}:00`;
+            const appointmentTime =
+              appointment.appointmentTime || `${schedulerStartHour.toString().padStart(2, '0')}:00`;
             const startMinutes = timeToMinutes(appointmentTime);
             const clampedStart = Math.min(Math.max(startMinutes, timelineStart), timelineEnd);
             const group = eventGroups.get(appointmentTime) ?? [appointment];
-            const groupIndex = Math.max(group.findIndex((item) => item.id === appointment.id), 0);
+            const groupIndex = Math.max(
+              group.findIndex((item) => item.id === appointment.id),
+              0,
+            );
             const width = 100 / group.length;
             const top = ((clampedStart - timelineStart) / timelineMinutes) * timelineHeight;
             const height = (appointmentBlockMinutes / timelineMinutes) * timelineHeight;
@@ -190,12 +198,12 @@ const AppointmentDiary = ({
 
             return (
               <button
-                className={`absolute rounded-md border-l-4 px-3 py-2 text-left shadow-sm ring-1 ring-white/70 ${
+                className={`@container absolute overflow-hidden rounded-xl border-l-4 px-2 py-1 text-left shadow-sm ring-1 ring-white/70 sm:px-4 ${
                   isCancelled
                     ? 'border-l-amber-500 bg-amber-50 text-amber-950'
                     : isCompleted
                       ? 'border-l-emerald-500 bg-emerald-50 text-emerald-950'
-                      : 'border-l-sky-500 bg-sky-50 text-slate-950'
+                      : 'border-l-brand-500 bg-brand-50 text-slate-950'
                 }`}
                 key={appointment.id}
                 onClick={() => onOpenAppointment(appointment)}
@@ -207,13 +215,13 @@ const AppointmentDiary = ({
                 }}
                 type="button"
               >
-                <p className="truncate text-xs font-semibold">
+                <p className="truncate text-xs font-bold @xs:pr-28 @xs:text-sm">
                   {patient?.name ?? appointment.patientId}
                 </p>
-                <p className="mt-0.5 truncate text-[11px] font-medium opacity-80">
+                <p className="truncate text-[11px] leading-3 font-medium opacity-80 @xs:pr-28 @xs:text-xs">
                   {timeLabel(appointmentTime)} - {doctorById.get(appointment.doctorId) ?? 'Doctor'}
                 </p>
-                <p className="mt-1 truncate text-[10px] font-semibold uppercase opacity-70">
+                <p className="truncate text-[10px] leading-3 font-semibold uppercase opacity-80 @xs:absolute @xs:top-1/2 @xs:right-4 @xs:-translate-y-1/2 @xs:rounded-full @xs:bg-white/75 @xs:px-3 @xs:py-1">
                   {appointment.status}
                 </p>
               </button>
@@ -252,6 +260,7 @@ export const AppointmentsPage = () => {
     doctors: [],
     patients: [],
   });
+  const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState({ date: today(), branchId: '', doctorId: '', status: '' });
   const [form, setForm] = useState(emptyForm);
   const [modal, setModal] = useState<'ADD' | 'EDIT' | 'CANCEL' | 'VISIT'>();
@@ -422,20 +431,25 @@ export const AppointmentsPage = () => {
     <PullToRefresh onRefresh={load}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-base font-semibold text-slate-950 md:hidden">Appointments</h2>
+          <h2 className="text-base font-bold tracking-tight text-slate-950 sm:text-2xl">
+            Visit calendar
+          </h2>
         </div>
         <button
           aria-label="New appointment"
-          className="inline-flex h-10 items-center gap-2 rounded-md bg-teal-700 px-3 text-sm font-semibold text-white shadow-sm hover:bg-teal-800"
+          className="inline-flex h-11 items-center gap-2 rounded-md bg-brand-700 px-3 text-sm font-semibold text-white shadow-sm hover:bg-brand-800"
           onClick={openAdd}
           title="New appointment"
           type="button"
         >
-          <AddIcon /> <span className="hidden sm:inline">New Appointment</span>
+          <AddIcon />{' '}
+          <span>
+            New<span className="sm:inline hidden"> Appointment</span>
+          </span>
         </button>
       </div>
       {isLoading ? (
-        <div className="mt-3 inline-flex items-center gap-2 rounded-md border border-teal-100 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-800">
+        <div className="mt-3 inline-flex items-center gap-2 rounded-md border border-brand-100 bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-800">
           <Loader className="size-4" label="Refreshing visits" />
           Refreshing visits
         </div>
@@ -443,13 +457,16 @@ export const AppointmentsPage = () => {
 
       <div className="mt-4 min-w-0">
         <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="mb-3 flex items-center gap-2">
-              <div className="grid h-9 w-9 place-items-center rounded-md bg-teal-50 text-teal-700">
+          <div className="sm:mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <div className="grid h-9 w-9 place-items-center rounded-md bg-brand-50 text-brand-700">
                 <FaCalendarAlt aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-slate-950">Visits Schedule</p>
+                <p className="text-sm font-semibold text-slate-950">
+                  {diaryAppointments.length}{' '}
+                  {diaryAppointments.length === 1 ? 'appointment' : 'appointments'}
+                </p>
                 <p className="text-xs text-slate-500">
                   {parseDate(filters.date).toLocaleDateString('en-IN', {
                     weekday: 'long',
@@ -473,7 +490,7 @@ export const AppointmentsPage = () => {
                 <FaChevronLeft aria-hidden="true" />
               </button>
               <button
-                className="h-9 rounded-md border border-teal-200 px-3 text-xs font-semibold text-teal-700"
+                className="h-9 rounded-md border border-brand-200 px-3 text-xs font-semibold text-brand-700"
                 onClick={() => {
                   const nextDate = today();
                   setFilters((current) => ({ ...current, date: nextDate }));
@@ -495,47 +512,68 @@ export const AppointmentsPage = () => {
               </button>
             </div>
           </div>
-          <div className="grid gap-3 md:grid-cols-3">
-            <select
-              className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+          <button
+            type="button"
+            onClick={() => setShowFilters(!showFilters)}
+            aria-expanded={showFilters}
+            aria-controls="appointment-filters"
+            className="mt-2 flex w-full items-center justify-between border-t border-slate-100 text-sm font-medium sm:hidden"
+          >
+            <span className="truncate text-slate-600">
+              {[
+                options.branches.find((b) => b.id === filters.branchId)?.name,
+                options.doctors.find((d) => d.id === filters.doctorId)?.name,
+                filters.status.toLowerCase(),
+              ]
+                .filter(Boolean)
+                .join(' / ') || 'All appointments'}
+            </span>
+            <span className="shrink-0 pl-2 font-semibold text-brand-700">
+              {showFilters ? 'Hide filters' : 'Filters'}
+            </span>
+          </button>
+          <div
+            id="appointment-filters"
+            className={
+              (showFilters ? 'grid' : 'hidden') + ' grid-cols-2 gap-2 sm:grid sm:grid-cols-3'
+            }
+          >
+            <SearchSelect
+              label="Branch"
               value={filters.branchId}
-              onChange={(event) =>
-                setFilters((current) => ({ ...current, branchId: event.target.value }))
+              onChange={(nextValue) =>
+                setFilters((current) => ({ ...current, branchId: nextValue }))
               }
-            >
-              <option value="">All Branches</option>
-              {options.branches.map((branch) => (
-                <option key={branch.id} value={branch.id}>
-                  {branch.name}
-                </option>
-              ))}
-            </select>
-            <select
-              className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+              options={[
+                { value: '', label: 'All branches' },
+                ...options.branches.map((item) => ({ value: item.id, label: item.name })),
+              ]}
+              className="col-span-2 sm:col-span-1 w-full rounded-md border border-slate-300 bg-slate-50 px-3"
+            />
+            <SearchSelect
+              label="Doctor"
               value={filters.doctorId}
-              onChange={(event) =>
-                setFilters((current) => ({ ...current, doctorId: event.target.value }))
+              onChange={(nextValue) =>
+                setFilters((current) => ({ ...current, doctorId: nextValue }))
               }
-            >
-              <option value="">All Doctors</option>
-              {options.doctors.map((doctor) => (
-                <option key={doctor.id} value={doctor.id}>
-                  {doctor.name}
-                </option>
-              ))}
-            </select>
-            <select
-              className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+              options={[
+                { value: '', label: 'All doctors' },
+                ...options.doctors.map((item) => ({ value: item.id, label: item.name })),
+              ]}
+              className="w-full rounded-md border border-slate-300 bg-slate-50 px-3"
+            />
+            <SearchSelect
+              label="Status"
               value={filters.status}
-              onChange={(event) =>
-                setFilters((current) => ({ ...current, status: event.target.value }))
-              }
-            >
-              <option value="">All Status</option>
-              <option value="SCHEDULED">Scheduled</option>
-              <option value="COMPLETED">Completed</option>
-              <option value="CANCELLED">Cancelled</option>
-            </select>
+              onChange={(nextValue) => setFilters((current) => ({ ...current, status: nextValue }))}
+              options={[
+                { value: '', label: 'All statuses' },
+                'SCHEDULED',
+                'COMPLETED',
+                'CANCELLED',
+              ]}
+              className="w-full rounded-md border border-slate-300 bg-slate-50 px-3"
+            />
           </div>
         </div>
 
@@ -558,93 +596,89 @@ export const AppointmentsPage = () => {
           onClose={closeModal}
         >
           <form noValidate onSubmit={saveAppointment}>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid items-start gap-4 sm:grid-cols-2">
               <label className="text-sm font-medium text-slate-700 sm:col-span-2">
                 Patient <RequiredMark />
-                <select
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                <SearchSelect
+                  label="Patient"
                   value={form.patientId}
-                  onChange={(event) => updateForm('patientId', event.target.value)}
-                >
-                  <option value="">Select Patient</option>
-                  {options.patients.map((patient) => (
-                    <option key={patient.id} value={patient.id}>
-                      {patient.name} - {patient.patientNumber}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(nextValue) => updateForm('patientId', nextValue)}
+                  options={options.patients.map((patient) => ({
+                    value: patient.id,
+                    label: patient.name + ' - ' + patient.patientNumber,
+                    keywords: patient.mobile,
+                  }))}
+                  placeholder="Select patient"
+                  required
+                />
                 <FieldError message={fieldErrors.patientId} />
               </label>
               <label className="text-sm font-medium text-slate-700">
                 Branch <RequiredMark />
-                <select
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                <SearchSelect
+                  label="Branch"
                   value={form.branchId}
-                  onChange={(event) => updateForm('branchId', event.target.value)}
-                >
-                  <option value="">Select Branch</option>
-                  {options.branches.map((branch) => (
-                    <option key={branch.id} value={branch.id}>
-                      {branch.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(nextValue) => updateForm('branchId', nextValue)}
+                  options={options.branches.map((item) => ({ value: item.id, label: item.name }))}
+                  placeholder="Select branch"
+                  required
+                />
                 <FieldError message={fieldErrors.branchId} />
               </label>
               <label className="text-sm font-medium text-slate-700">
                 Doctor <RequiredMark />
-                <select
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                <SearchSelect
+                  label="Doctor"
                   value={form.doctorId}
-                  onChange={(event) => updateForm('doctorId', event.target.value)}
-                >
-                  <option value="">Select Doctor</option>
-                  {options.doctors.map((doctor) => (
-                    <option key={doctor.id} value={doctor.id}>
-                      {doctor.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(nextValue) => updateForm('doctorId', nextValue)}
+                  options={options.doctors.map((item) => ({ value: item.id, label: item.name }))}
+                  placeholder="Select doctor"
+                  required
+                />
                 <FieldError message={fieldErrors.doctorId} />
               </label>
-              <label className="text-sm font-medium text-slate-700">
-                Date <RequiredMark />
-                <input
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-                  type="date"
-                  value={form.appointmentDate}
-                  onChange={(event) => updateForm('appointmentDate', event.target.value)}
-                />
-                <FieldError message={fieldErrors.appointmentDate} />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Time <RequiredMark />
-                <input
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-                  type="time"
-                  value={form.appointmentTime}
-                  onChange={(event) => updateForm('appointmentTime', event.target.value)}
-                />
-                <FieldError message={fieldErrors.appointmentTime} />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
+              <div className="grid gap-3 min-[375px]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] sm:col-span-2 sm:grid-cols-2 sm:gap-4">
+                <label className="min-w-0 text-sm font-medium text-slate-700">
+                  Date <RequiredMark />
+                  <input
+                    className="mt-1 min-w-0 w-full rounded-md border border-slate-300 px-2 py-2 sm:px-3"
+                    type="date"
+                    value={form.appointmentDate}
+                    onChange={(event) => updateForm('appointmentDate', event.target.value)}
+                  />
+                  <FieldError message={fieldErrors.appointmentDate} />
+                </label>
+                <label className="min-w-0 text-sm font-medium text-slate-700">
+                  Time <RequiredMark />
+                  <input
+                    className="mt-1 min-w-0 w-full rounded-md border border-slate-300 px-2 py-2 sm:px-3"
+                    type="time"
+                    value={form.appointmentTime}
+                    onChange={(event) => updateForm('appointmentTime', event.target.value)}
+                  />
+                  <FieldError message={fieldErrors.appointmentTime} />
+                </label>
+              </div>
+              <label className="text-sm font-medium text-slate-700 sm:col-span-2">
                 Reason
                 <input
                   className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                  placeholder="Reason for appointment"
                   value={form.reason}
                   onChange={(event) => updateForm('reason', event.target.value)}
                 />
               </label>
-              <label className="text-sm font-medium text-slate-700">
+              <label className="text-sm font-medium text-slate-700 sm:col-span-2">
                 Notes
                 <textarea
-                  className="mt-1 min-h-11 w-full rounded-md border border-slate-300 px-3 py-2"
+                  className="mt-1 min-h-20 w-full rounded-md border border-slate-300 px-3 py-2"
+                  placeholder="Add booking instructions or notes"
                   value={form.notes}
                   onChange={(event) => updateForm('notes', event.target.value)}
                 />
               </label>
             </div>
-            <div className="mt-6 flex justify-end gap-2">
+            <div className="form-actions">
               <button
                 className="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold"
                 onClick={closeModal}
@@ -653,7 +687,7 @@ export const AppointmentsPage = () => {
                 Cancel
               </button>
               <button
-                className="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white"
+                className="rounded-md bg-brand-700 px-4 py-2 text-sm font-semibold text-white"
                 type="submit"
               >
                 Save
@@ -666,7 +700,7 @@ export const AppointmentsPage = () => {
       {modal === 'CANCEL' && selectedAppointment ? (
         <Modal title="Cancel Appointment" onClose={closeModal}>
           <p className="text-sm text-slate-600">This will mark the appointment as cancelled.</p>
-          <div className="mt-6 flex justify-end gap-2">
+          <div className="form-actions">
             <button
               className="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold"
               onClick={closeModal}
@@ -689,7 +723,8 @@ export const AppointmentsPage = () => {
         <Modal title="Appointment" onClose={closeModal}>
           <div className="mb-4 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
             <p className="font-semibold text-slate-900">
-              {patientById.get(selectedAppointment.patientId)?.name ?? selectedAppointment.patientId}
+              {patientById.get(selectedAppointment.patientId)?.name ??
+                selectedAppointment.patientId}
             </p>
             <p className="mt-1">
               {timeLabel(selectedAppointment.appointmentTime)} ·{' '}
@@ -698,14 +733,12 @@ export const AppointmentsPage = () => {
           </div>
           <label className="block text-sm font-medium text-slate-700">
             Visit Type
-            <select
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+            <SearchSelect
+              label="Visit type"
               value={visitType}
-              onChange={(event) => setVisitType(event.target.value as Visit['visitType'])}
-            >
-              <option>NEW_CONSULTATION</option>
-              <option>FOLLOW_UP</option>
-            </select>
+              onChange={(nextValue) => setVisitType(nextValue as Visit['visitType'])}
+              options={['NEW_CONSULTATION', 'FOLLOW_UP']}
+            />
           </label>
           <div className="mt-6 flex flex-wrap justify-end gap-2">
             <button
@@ -730,7 +763,7 @@ export const AppointmentsPage = () => {
               Close
             </button>
             <button
-              className="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white"
+              className="rounded-md bg-brand-700 px-4 py-2 text-sm font-semibold text-white"
               onClick={() => void startVisit()}
               type="button"
             >

@@ -1,3 +1,5 @@
+import { clinicPlaceholders } from './formPlaceholders';
+import { SearchSelect } from '@/shared/components/SearchSelect';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
@@ -5,7 +7,7 @@ import {
   DeleteIcon,
   EditIcon,
   IconButton,
-  ViewIcon,
+  ViewAction,
 } from '@/shared/components/IconButton';
 import { FieldError } from '@/shared/components/FieldError';
 import { Modal } from '@/shared/components/Modal';
@@ -333,16 +335,18 @@ export const ClinicsPage = () => {
     <PullToRefresh onRefresh={load}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-base font-semibold text-slate-950 md:hidden">Clinics</h2>
+          <h2 className="text-base font-bold tracking-tight text-slate-950 sm:text-2xl">
+            Clinic directory
+          </h2>
         </div>
         <button
           aria-label="Add clinic"
-          className="inline-flex h-10 items-center gap-2 rounded-md bg-teal-700 px-3 text-sm font-semibold text-white shadow-sm hover:bg-teal-800"
+          className="inline-flex h-10 items-center gap-2 rounded-md bg-brand-700 px-3 text-sm font-semibold text-white shadow-sm hover:bg-brand-800"
           onClick={openAdd}
           title="Add clinic"
           type="button"
         >
-          <AddIcon /> <span className="hidden sm:inline">Add Clinic</span>
+          <AddIcon /> <span className="max-sm:sr-only">Add Clinic</span>
         </button>
       </div>
 
@@ -355,16 +359,13 @@ export const ClinicsPage = () => {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
-          <select
-            aria-label="Filter clinics by status"
-            className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+          <SearchSelect
+            label="Filter clinics by status"
             value={status}
-            onChange={(event) => setStatus(event.target.value as typeof status)}
-          >
-            <option value="ALL">Status: All</option>
-            <option value="ACTIVE">Active</option>
-            <option value="INACTIVE">Inactive</option>
-          </select>
+            onChange={(nextValue) => setStatus(nextValue as typeof status)}
+            options={[{ value: 'ALL', label: 'Status: All' }, 'ACTIVE', 'INACTIVE']}
+            className="rounded-md border border-slate-300 bg-white px-3 min-w-36"
+          />
         </div>
 
         <div className="mt-4 grid gap-3 md:hidden">
@@ -401,9 +402,7 @@ export const ClinicsPage = () => {
                   {clinic.isActive ? 'Active' : 'Inactive'}
                 </span>
                 <div className="flex shrink-0 items-center gap-1.5">
-                  <IconButton label="View clinic" onClick={() => void openView(clinic)}>
-                    <ViewIcon />
-                  </IconButton>
+                  <ViewAction label="View clinic" onClick={() => void openView(clinic)} />
                   <IconButton
                     label="Edit clinic"
                     onClick={() => void openEdit(clinic)}
@@ -470,9 +469,7 @@ export const ClinicsPage = () => {
                   </td>
                   <td className="px-3 py-2.5">
                     <div className="flex items-center gap-1.5">
-                      <IconButton label="View clinic" onClick={() => void openView(clinic)}>
-                        <ViewIcon />
-                      </IconButton>
+                      <ViewAction label="View clinic" onClick={() => void openView(clinic)} />
                       <IconButton
                         label="Edit clinic"
                         onClick={() => void openEdit(clinic)}
@@ -505,13 +502,13 @@ export const ClinicsPage = () => {
       {(modal === 'ADD' || modal === 'EDIT') && (
         <Modal title={modal === 'ADD' ? 'Add Clinic' : 'Edit Clinic'} onClose={closeModal}>
           <form noValidate onSubmit={saveClinic}>
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-sm font-medium text-slate-700">
                 {clinicFieldLabels.name}
                 <RequiredMark />
                 <input
                   className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-                  placeholder="Clinic Name"
+                  placeholder={clinicPlaceholders.name}
                   value={form.name}
                   onChange={(event) => updateField('name', event.target.value)}
                   required
@@ -523,7 +520,7 @@ export const ClinicsPage = () => {
                 <RequiredMark />
                 <div className="mt-1">
                   <PhoneInput
-                    placeholder="Phone"
+                    label="Clinic phone"
                     required
                     value={form.phone}
                     onChange={(value) => updateField('phone', value)}
@@ -535,7 +532,7 @@ export const ClinicsPage = () => {
                 {clinicFieldLabels.email}
                 <input
                   className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-                  placeholder="Email"
+                  placeholder={clinicPlaceholders.email}
                   type="email"
                   value={form.email ?? ''}
                   onChange={(event) => updateField('email', event.target.value)}
@@ -546,7 +543,7 @@ export const ClinicsPage = () => {
                 {clinicFieldLabels.registrationNumber}
                 <input
                   className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-                  placeholder="Registration Number"
+                  placeholder={clinicPlaceholders.registrationNumber}
                   value={form.registrationNumber ?? ''}
                   onChange={(event) => updateField('registrationNumber', event.target.value)}
                 />
@@ -555,7 +552,7 @@ export const ClinicsPage = () => {
                 {clinicFieldLabels.address}
                 <input
                   className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-                  placeholder="Address"
+                  placeholder={clinicPlaceholders.address}
                   value={form.address ?? ''}
                   onChange={(event) => updateField('address', event.target.value)}
                 />
@@ -606,13 +603,13 @@ export const ClinicsPage = () => {
                         ) : null}
                       </div>
                     </div>
-                    <div className="grid gap-4 lg:grid-cols-2">
+                    <div className="grid gap-4 sm:grid-cols-2">
                       <label className="text-sm font-medium text-slate-700">
                         Branch Name
                         <RequiredMark />
                         <input
                           className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2"
-                          placeholder="Branch Name"
+                          placeholder="Enter branch name"
                           value={branch.name}
                           onChange={(event) =>
                             updateEditableBranch(index, 'name', event.target.value)
@@ -625,19 +622,19 @@ export const ClinicsPage = () => {
                         Phone
                         <div className="mt-1">
                           <PhoneInput
-                            placeholder="Phone"
+                            label="Branch phone"
                             value={branch.phone ?? ''}
                             onChange={(value) => updateEditableBranch(index, 'phone', value)}
                           />
                         </div>
                         <FieldError message={fieldErrors[`branches.${index}.phone`]} />
                       </label>
-                      <label className="text-sm font-medium text-slate-700 lg:col-span-2">
+                      <label className="text-sm font-medium text-slate-700 sm:col-span-2">
                         Address
                         <RequiredMark />
                         <input
                           className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2"
-                          placeholder="Address"
+                          placeholder={clinicPlaceholders.address}
                           value={branch.address}
                           onChange={(event) =>
                             updateEditableBranch(index, 'address', event.target.value)
@@ -649,16 +646,14 @@ export const ClinicsPage = () => {
                       {modal === 'EDIT' ? (
                         <label className="text-sm font-medium text-slate-700">
                           Status
-                          <select
-                            className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+                          <SearchSelect
+                            label="Status"
                             value={branch.isActive ? 'ACTIVE' : 'INACTIVE'}
-                            onChange={(event) =>
-                              updateBranchForm(index, 'isActive', event.target.value === 'ACTIVE')
+                            onChange={(nextValue) =>
+                              updateBranchForm(index, 'isActive', nextValue === 'ACTIVE')
                             }
-                          >
-                            <option value="ACTIVE">Active</option>
-                            <option value="INACTIVE">Inactive</option>
-                          </select>
+                            options={['ACTIVE', 'INACTIVE']}
+                          />
                         </label>
                       ) : null}
                     </div>
@@ -666,7 +661,7 @@ export const ClinicsPage = () => {
                 );
               })}
             </div>
-            <div className="mt-6 flex justify-end gap-2">
+            <div className="form-actions">
               <button
                 className="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold"
                 type="button"
@@ -675,7 +670,7 @@ export const ClinicsPage = () => {
                 Cancel
               </button>
               <button
-                className="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white"
+                className="rounded-md bg-brand-700 px-4 py-2 text-sm font-semibold text-white"
                 type="submit"
               >
                 {modal === 'ADD' ? 'Add Clinic' : 'Save Changes'}
@@ -723,7 +718,7 @@ export const ClinicsPage = () => {
           <p className="text-sm text-slate-600">
             This will deactivate {selectedClinic.name}. Existing records remain preserved.
           </p>
-          <div className="mt-6 flex justify-end gap-2">
+          <div className="form-actions">
             <button
               className="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold"
               type="button"

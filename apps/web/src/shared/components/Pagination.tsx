@@ -47,7 +47,7 @@ export const Pagination = ({
                 <button
                   className={`grid h-8 w-8 place-items-center rounded-md border text-xs font-semibold ${
                     page === currentPage
-                      ? 'border-teal-700 bg-teal-700 text-white'
+                      ? 'border-brand-700 bg-brand-700 text-white'
                       : 'border-slate-200 text-slate-600'
                   }`}
                   onClick={() => onPageChange(page)}
